@@ -1,23 +1,28 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders; // tells Laravel this file lives in the database/seeders folder
 
-use App\Models\User;
+use App\Models\User; // brings in the User model so we can create a test user
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
+use Illuminate\Database\Seeder; // brings in Laravel's base Seeder class
 
+// DatabaseSeeder is the main seeder: "php artisan db:seed" runs this one first
 class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
      */
-    public function run(): void
+    public function run(): void // Laravel runs this function when seeding the database
     {
         // User::factory(10)->create();
 
+        // creates one test user with this name and email
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // runs CategorySeeder, which adds all the service categories
+        $this->call(CategorySeeder::class);
     }
 }
