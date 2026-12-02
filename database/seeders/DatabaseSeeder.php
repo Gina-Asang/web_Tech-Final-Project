@@ -24,5 +24,8 @@ class DatabaseSeeder extends Seeder
 
         // runs CategorySeeder, which adds all the service categories
         $this->call(CategorySeeder::class);
+
+        // runs ServiceSeeder, which adds sample providers and services (needs categories first)
+        $this->call(ServiceSeeder::class);
     }
 }
