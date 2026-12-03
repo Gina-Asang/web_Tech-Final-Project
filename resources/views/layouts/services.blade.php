@@ -268,9 +268,36 @@
             <a class="navbar-brand fw-bold" href="{{ url('/') }}">
                 <i class="bi bi-people-fill text-gold me-1"></i> SkillConnect
             </a>
-            <a class="nav-link" href="{{ route('services.index') }}">Browse Services</a>
+            {{-- right side of the bar: a flex row so the link and the button sit side by side --}}
+            <div class="d-flex align-items-center gap-3">
+                <a class="nav-link" href="{{ route('services.index') }}">Browse Services</a>
+
+                {{-- "Post a service" button: route('services.create') turns the route NAME from
+                     routes/web.php into the real URL (/services/create). Clicking it sends a GET request
+                     to that URL, which runs ServiceController@create and shows the form. --}}
+                <a class="btn btn-teal btn-sm rounded-pill px-3" href="{{ route('services.create') }}">
+                    <i class="bi bi-plus-lg me-1"></i> Post a service
+                </a>
+            </div>
         </div>
     </nav>
+
+    {{-- ===== SUCCESS MESSAGE (shown once, on whichever page we land on) =====
+         After saving, the controller does ->with('success', '...'). That stores the text in the
+         session for exactly ONE next page load (a "flash" message). session('success') reads it here.
+         It is placed in the layout so it works on both the details page and the form page.
+         If there is no message, the @if is false and nothing is shown. --}}
+    @if (session('success'))
+        <div class="container mt-3">
+            {{-- alert-dismissible + the close button lets the user hide it (uses Bootstrap's JS) --}}
+            <div class="alert alert-success alert-dismissible fade show shadow-sm mb-0" role="alert">
+                <i class="bi bi-check-circle-fill me-1"></i>
+                {{-- {{ }} escapes the text, so any HTML inside it is shown as plain text (safe) --}}
+                {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    @endif
 
     {{-- each page's content goes here --}}
     <main>
