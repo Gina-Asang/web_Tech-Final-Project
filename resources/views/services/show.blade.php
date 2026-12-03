@@ -84,7 +84,10 @@
     // "formal" categories get the navy banner, "informal" the light teal one (same as the cards)
     $bannerClass = $service->category->type === 'formal' ? 'formal' : 'informal';
 
-    // the first image is the cover (images are already sorted by sort_order)
+    // The first image is the cover.
+    // ServiceController@show() loads 'images' with with(...); the images() relationship in
+    // app/Models/Service.php sorts by sort_order, and store() saves the first uploaded file with
+    // sort_order 0 - so first() is the cover image. If there are no images, $cover is null.
     $cover = $service->images->first();
 @endphp
 
@@ -114,7 +117,11 @@
             <div class="card sc-panel mb-4">
 
                 @if ($cover)
-                    {{-- cover photo --}}
+                    {{-- BIG COVER PHOTO.
+                         $cover->url() (app/Models/ServiceImage.php) turns the saved path "services/<uuid>.png"
+                         into the web address /storage/services/<uuid>.png (needs storage:link).
+                         id="coverImage" lets the gallery script below find this <img> and change its src
+                         when a thumbnail is clicked. object-fit: cover (in .sc-cover img) crops instead of stretching. --}}
                     <div class="sc-cover">
                         <img src="{{ $cover->url() }}" alt="{{ $service->title }}" id="coverImage">
                     </div>
@@ -127,13 +134,24 @@
 
                 <div class="card-body p-4">
 
-                    {{-- gallery: only when there is more than one image; clicking a thumbnail changes the cover --}}
+                    {{-- THUMBNAIL GALLERY.
+                         Only shown when there is MORE than one image (with one image there is nothing to switch to).
+                         Each thumbnail is a <button> (not a plain <img>) so it can be reached with the Tab key and
+                         pressed with Enter/Space - better for keyboard and screen-reader users.
+                           type="button"   -> it is not a form submit button, it only runs our script.
+                           js-thumb        -> the class the script uses to find all thumbnails.
+                           active          -> teal border on the image currently shown; the first one starts active.
+                           data-src="..."  -> stores the full image address on the button; the script reads it with
+                                              thumb.dataset.src and puts it into the big cover <img>.
+                           aria-label      -> what a screen reader says, e.g. "Show image 2 of 4".
+                           $loop->iteration counts 1, 2, 3...; $loop->count is the total. --}}
                     @if ($service->images->count() > 1)
                         <div class="d-flex flex-wrap gap-2 mb-4">
                             @foreach ($service->images as $image)
                                 <button type="button" class="sc-thumb js-thumb {{ $loop->first ? 'active' : '' }}"
                                         data-src="{{ $image->url() }}"
-                                        aria-label="Show image {{ $loop->iteration }}">
+                                        aria-label="Show image {{ $loop->iteration }} of {{ $loop->count }}"
+                                        aria-pressed="{{ $loop->first ? 'true' : 'false' }}">
                                     <img src="{{ $image->url() }}" alt="" loading="lazy">
                                 </button>
                             @endforeach
@@ -268,15 +286,37 @@
 </div>
 @endsection
 
-{{-- gallery script: clicking a thumbnail shows that image as the cover --}}
+{{-- ===== GALLERY SCRIPT: clicking a thumbnail shows that image as the big cover =====
+     This only changes what is DISPLAYED in the browser; it does not talk to the server.
+     All the image addresses were already put into the page by Blade (in data-src). --}}
 @push('scripts')
 <script>
-    document.querySelectorAll('.js-thumb').forEach(function (thumb) {
-        thumb.addEventListener('click', function () {
-            document.getElementById('coverImage').src = thumb.dataset.src; // swap the big image
-            document.querySelectorAll('.js-thumb').forEach(t => t.classList.remove('active'));
-            thumb.classList.add('active'); // highlight the chosen thumbnail
+    // the big cover <img>; null when the service has no photos (then the icon placeholder is shown instead)
+    const coverImage = document.getElementById('coverImage');
+
+    // every thumbnail button (none exist when there are 0 or 1 images, so the loop below simply does nothing)
+    const thumbs = document.querySelectorAll('.js-thumb');
+
+    // only set up the clicks if there IS a cover image to change
+    if (coverImage) {
+        // go through each thumbnail button one by one
+        thumbs.forEach(function (thumb) {
+            // run this function every time this thumbnail is clicked (or pressed with Enter/Space)
+            thumb.addEventListener('click', function () {
+                // swap the big image: read the address stored in data-src and give it to the cover <img>
+                coverImage.src = thumb.dataset.src;
+
+                // remove the highlight from ALL thumbnails...
+                thumbs.forEach(function (t) {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-pressed', 'false'); // tell screen readers it is no longer selected
+                });
+
+                // ...then highlight only the one that was clicked
+                thumb.classList.add('active');
+                thumb.setAttribute('aria-pressed', 'true');
+            });
         });
-    });
+    }
 </script>
 @endpush

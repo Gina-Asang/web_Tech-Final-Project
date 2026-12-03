@@ -7,16 +7,36 @@
         ->take(2)
         ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
         ->join('');
+
+    // The cover image = the FIRST image of this service.
+    // $service->images is the hasMany relationship from app/Models/Service.php, which is sorted by
+    // sort_order, and store() gives the first uploaded file sort_order 0 - so first() is always the cover.
+    // The controllers load 'images' with with(...), so this does NOT run a new database query per card.
+    // If the service has no images, first() returns null and we fall back to the category icon below.
+    $cover = $service->images->first();
 @endphp
 
 <div class="col">
     {{-- --i sets the animation delay so cards appear one after another --}}
     <div class="card sc-card h-100" style="--i: {{ $index ?? 0 }}">
 
-        {{-- coloured top banner with the category icon --}}
-        <div class="sc-card-banner {{ $service->category->type === 'formal' ? 'formal' : 'informal' }}">
-            <i class="bi {{ $service->category->icon() }}"></i>
-        </div>
+        @if ($cover)
+            {{-- COVER PHOTO: the service has at least one image.
+                 sc-card-banner keeps the same 120px height as the icon banner, so cards with and without
+                 photos line up. sc-card-cover (in layouts/services.blade.php) makes the photo fill the box.
+                 $cover->url() (app/Models/ServiceImage.php) turns the saved path "services/<uuid>.png" into
+                 the web address /storage/services/<uuid>.png - that address only works after storage:link.
+                 alt = the title, so screen readers can describe the picture.
+                 loading="lazy" = the browser only downloads the photo when the card scrolls into view. --}}
+            <div class="sc-card-banner sc-card-cover">
+                <img src="{{ $cover->url() }}" alt="{{ $service->title }}" loading="lazy">
+            </div>
+        @else
+            {{-- NO PHOTOS: coloured top banner with the category icon (the original placeholder) --}}
+            <div class="sc-card-banner {{ $service->category->type === 'formal' ? 'formal' : 'informal' }}">
+                <i class="bi {{ $service->category->icon() }}"></i>
+            </div>
+        @endif
 
         <div class="card-body d-flex flex-column p-4">
 

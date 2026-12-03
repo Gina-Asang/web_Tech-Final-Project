@@ -16,8 +16,10 @@ class ServiceController extends Controller
     // GET /api/services -> matching active services as JSON
     public function index(Request $request): JsonResponse
     {
-        // same query as the web page, so results always match
-        $services = Service::with(['provider', 'category'])
+        // same query as the web page, so results always match.
+        // 'images' is eager loaded so each live-search card can show its cover photo
+        // (the cards are built by the same Blade partial as the page, see 'html' below).
+        $services = Service::with(['provider', 'category', 'images'])
             ->active()
             ->filter($request->only(WebServiceController::FILTERS))
             ->sortBy($request->input('sort'))
@@ -39,6 +41,10 @@ class ServiceController extends Controller
                 'price_type' => $service->price_type,
                 'price' => $service->price,
                 'url' => route('services.show', $service->id), // link to the details page
+                // the cover image's web address, or null when the service has no photos.
+                // images are sorted by sort_order, so first() is the cover (sort_order 0).
+                // ?-> ("nullsafe") means: if first() returns null, stop and give null instead of crashing.
+                'cover_image' => $service->images->first()?->url(),
                 'category' => [
                     'id' => $service->category->id,
                     'name' => $service->category->name,

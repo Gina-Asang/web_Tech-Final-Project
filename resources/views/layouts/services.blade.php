@@ -184,6 +184,16 @@
         .sc-card-banner i { transition: transform .3s ease; }
         .sc-card:hover .sc-card-banner i { transform: scale(1.15); } /* icon grows on hover */
 
+        /* banner that holds a cover PHOTO instead of an icon (see partials/card.blade.php) */
+        .sc-card-cover { overflow: hidden; background: #e5e7eb; } /* grey shows while the photo loads */
+        .sc-card-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;            /* fill the box without stretching; extra edges are cropped */
+            transition: transform .3s ease;
+        }
+        .sc-card:hover .sc-card-cover img { transform: scale(1.06); } /* gentle zoom on hover, like the icon */
+
         .sc-badge {
             background: var(--sc-teal-light);
             color: var(--sc-teal);
