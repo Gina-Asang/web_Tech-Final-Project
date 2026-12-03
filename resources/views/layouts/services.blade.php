@@ -256,6 +256,9 @@
             .sc-card:hover, .sc-chip:hover, .btn:hover { transform: none !important; }
         }
     </style>
+
+    {{-- page-specific styles (added with @push('styles')) --}}
+    @stack('styles')
 </head>
 <body>
 

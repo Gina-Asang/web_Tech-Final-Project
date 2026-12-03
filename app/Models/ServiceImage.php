@@ -19,4 +19,13 @@ class ServiceImage extends Model // ServiceImage is linked to the service_images
     {
         return $this->belongsTo(Service::class); // uses the service_id column
     }
+
+    // the full web address of the image
+    // full links (https://...) are used as they are; other paths are files in storage/app/public
+    public function url(): string
+    {
+        return str_starts_with($this->path, 'http')
+            ? $this->path
+            : asset('storage/' . ltrim($this->path, '/'));
+    }
 }

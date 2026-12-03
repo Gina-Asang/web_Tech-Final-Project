@@ -38,7 +38,7 @@ class ServiceController extends Controller
                 'availability' => $service->availability,
                 'price_type' => $service->price_type,
                 'price' => $service->price,
-                'url' => url('/services/' . $service->id),
+                'url' => route('services.show', $service->id), // link to the details page
                 'category' => [
                     'id' => $service->category->id,
                     'name' => $service->category->name,

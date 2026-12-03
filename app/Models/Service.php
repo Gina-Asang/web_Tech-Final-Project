@@ -93,4 +93,24 @@ class Service extends Model // Service is linked to the services table
             $query->latest(); // newest first (the default)
         }
     }
+
+    // the price as nice text for the details page, based on price_type:
+    // fixed -> "GH₵250", starting_from -> "From GH₵250", hourly -> "GH₵80 / hour", negotiable -> "Negotiable"
+    public function formattedPrice(): string
+    {
+        // negotiable, or no price saved -> nothing to show but "Negotiable"
+        if ($this->price_type === 'negotiable' || $this->price === null) {
+            return 'Negotiable';
+        }
+
+        // hide ".00" on whole numbers: 250.00 -> "250", 99.50 -> "99.50"
+        $decimals = fmod((float) $this->price, 1) == 0 ? 0 : 2;
+        $amount = 'GH₵' . number_format((float) $this->price, $decimals);
+
+        return match ($this->price_type) {
+            'starting_from' => 'From ' . $amount,
+            'hourly' => $amount . ' / hour',
+            default => $amount, // fixed
+        };
+    }
 }

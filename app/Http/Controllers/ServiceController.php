@@ -34,4 +34,28 @@ class ServiceController extends Controller
             'categories' => $categories,
         ]);
     }
+
+    // shows one service's details page (/services/{id})
+    public function show(int $id)
+    {
+        // only ACTIVE services can be viewed; drafts, paused or missing ones give a 404 page
+        $service = Service::with(['provider', 'category', 'images'])
+            ->active()
+            ->findOrFail($id);
+
+        // up to 3 other active services in the same category, newest first
+        $relatedServices = Service::with(['provider', 'category'])
+            ->active()
+            ->where('category_id', $service->category_id)
+            ->whereKeyNot($service->id) // leave out the service we are looking at
+            ->latest()
+            ->take(3)
+            ->get();
+
+        // send everything to the page
+        return view('services.show', [
+            'service' => $service,
+            'relatedServices' => $relatedServices,
+        ]);
+    }
 }

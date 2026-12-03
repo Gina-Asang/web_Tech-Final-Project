@@ -22,67 +22,8 @@
     {{-- grid: 1 column phone, 2 tablet, 3 desktop --}}
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
         @foreach ($services as $service)
-            @php
-                // provider initials, e.g. "Akosua Mensah" -> "AM"
-                $initials = collect(explode(' ', $service->provider->name))
-                    ->filter()
-                    ->take(2)
-                    ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
-                    ->join('');
-            @endphp
-
-            <div class="col">
-                {{-- --i sets the animation delay so cards appear one after another --}}
-                <div class="card sc-card h-100" style="--i: {{ $loop->index }}">
-
-                    {{-- coloured top banner with the category icon --}}
-                    <div class="sc-card-banner {{ $service->category->type === 'formal' ? 'formal' : 'informal' }}">
-                        <i class="bi {{ $service->category->icon() }}"></i>
-                    </div>
-
-                    <div class="card-body d-flex flex-column p-4">
-
-                        {{-- category badge --}}
-                        <span class="badge sc-badge align-self-start mb-2">{{ $service->category->name }}</span>
-
-                        {{-- title --}}
-                        <h3 class="h6 fw-bold text-navy mb-3">{{ $service->title }}</h3>
-
-                        {{-- provider with initials avatar --}}
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span class="sc-avatar">{{ $initials }}</span>
-                            <span class="small fw-medium">{{ $service->provider->name }}</span>
-                        </div>
-
-                        {{-- location --}}
-                        <p class="small text-muted mb-3">
-                            <i class="bi bi-geo-alt-fill text-teal me-1"></i>{{ $service->location }}
-                        </p>
-
-                        {{-- price, shown differently for each price type --}}
-                        <p class="sc-price mt-auto mb-3">
-                            @switch($service->price_type)
-                                @case('negotiable')
-                                    Negotiable
-                                    @break
-                                @case('starting_from')
-                                    <span class="small fw-normal text-muted">From</span> GH₵{{ number_format($service->price, 2) }}
-                                    @break
-                                @case('hourly')
-                                    GH₵{{ number_format($service->price, 2) }} <span class="small fw-normal text-muted">/ hour</span>
-                                    @break
-                                @default
-                                    GH₵{{ number_format($service->price, 2) }} {{-- fixed price --}}
-                            @endswitch
-                        </p>
-
-                        {{-- details button (the details page is not built yet) --}}
-                        <a href="{{ url('/services/' . $service->id) }}" class="btn btn-teal w-100">
-                            View details <i class="bi bi-arrow-right ms-1"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
+            {{-- one service card (same card is used on the details page) --}}
+            @include('services.partials.card', ['service' => $service, 'index' => $loop->index])
         @endforeach
     </div>
 
