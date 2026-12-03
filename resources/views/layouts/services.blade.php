@@ -282,6 +282,16 @@
             <div class="d-flex align-items-center gap-3">
                 <a class="nav-link" href="{{ route('services.index') }}">Browse Services</a>
 
+                {{-- "My services" link: route('my-services.index') becomes /my-services, which runs
+                     ServiceController@myServices and lists ALL of the current user's services (draft, active, paused).
+                     request()->routeIs('my-services.*') is true while we are ON that page, so the link is
+                     shown in bold white (and aria-current tells screen readers "you are here"). --}}
+                <a class="nav-link {{ request()->routeIs('my-services.*') ? 'text-white fw-semibold' : '' }}"
+                   href="{{ route('my-services.index') }}"
+                   @if (request()->routeIs('my-services.*')) aria-current="page" @endif>
+                    My services
+                </a>
+
                 {{-- "Post a service" button: route('services.create') turns the route NAME from
                      routes/web.php into the real URL (/services/create). Clicking it sends a GET request
                      to that URL, which runs ServiceController@create and shows the form. --}}
@@ -304,6 +314,20 @@
                 <i class="bi bi-check-circle-fill me-1"></i>
                 {{-- {{ }} escapes the text, so any HTML inside it is shown as plain text (safe) --}}
                 {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    @endif
+
+    {{-- ===== ERROR MESSAGE (shown once) =====
+         Works exactly like the success message above, but for actions that were BLOCKED, e.g.
+         ->with('error', 'A draft service cannot be changed to paused...') from ServiceController@updateStatus.
+         Red (alert-danger) so the user notices that nothing was changed. --}}
+    @if (session('error'))
+        <div class="container mt-3">
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-0" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                {{ session('error') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         </div>

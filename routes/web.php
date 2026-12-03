@@ -43,7 +43,65 @@ Route::get('/services/create', [ServiceController::class, 'create'])->name('serv
 // (web routes); if the token is missing or wrong, the request is rejected with a 419 error.
 Route::post('/services', [ServiceController::class, 'store'])->name('services.store');
 
-// Service details page, e.g. /services/5 (only numbers, so it never clashes with other /services/... URLs)
+// ---------------------------------------------------------------------------
+// MY SERVICES (the provider's own list: draft, active AND paused)
+// ---------------------------------------------------------------------------
+// GET /my-services  ->  ServiceController@myServices
+// GET because it only READS data. It shows only the current user's services; the controller decides
+// who "the current user" is (never the URL), so nobody can view someone else's list.
+// ROUTE ORDER: this is a fixed, specific path, so it is written BEFORE the /services/{...} placeholder
+// routes below. It starts with /my-services (not /services/...), so it could never be mistaken for a
+// service id anyway - keeping all fixed paths together at the top is simply the safe habit.
+Route::get('/my-services', [ServiceController::class, 'myServices'])->name('my-services.index');
+
+// ---------------------------------------------------------------------------
+// EDIT / PAUSE-REACTIVATE / DELETE A SERVICE
+// ---------------------------------------------------------------------------
+// ROUTE MODEL BINDING: these routes use the placeholder {service} and the controller methods have a
+// parameter "Service $service" with the SAME name. Laravel sees that and automatically loads the service
+// with that id from the database (like Service::findOrFail($id)) and passes the object in. If the id does
+// not exist, Laravel returns a 404 page by itself, before our code runs.
+// ->whereNumber('service') only accepts digits, so e.g. /services/create/edit or /services/abc can never match.
+//
+// METHOD SPOOFING: HTML forms can only send GET or POST. To send PUT, PATCH or DELETE, the form uses
+// method="POST" plus the Blade directive @method('PUT') (or 'PATCH' / 'DELETE'). That adds a hidden field
+// <input type="hidden" name="_method" value="PUT">. Laravel reads _method and treats the request as PUT,
+// so it matches Route::put(...) below.
+//
+// CSRF: PUT, PATCH and DELETE change data, so - just like POST - Laravel checks the hidden @csrf token
+// on every one of them and rejects the request (419) if it is missing or wrong.
+//
+// OWNERSHIP: every one of these four controller methods first checks that the current user owns the
+// service, and stops with 403 Forbidden if not (see authorizeOwner() in ServiceController).
+
+// GET /services/7/edit -> ServiceController@edit : show the edit form, pre-filled with service 7's values.
+// It has an extra "/edit" segment, so it never clashes with /services/create or /services/{id}.
+Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])
+    ->whereNumber('service')
+    ->name('services.edit');
+
+// PUT /services/7 -> ServiceController@update : save the edited form.
+// PUT = "replace this existing thing with the new version". Same URL as the details page, but a different
+// METHOD (PUT, not GET), so Laravel never confuses the two.
+Route::put('/services/{service}', [ServiceController::class, 'update'])
+    ->whereNumber('service')
+    ->name('services.update');
+
+// PATCH /services/7/status -> ServiceController@updateStatus : the Pause / Reactivate buttons.
+// PATCH = "change only PART of this thing" - here just the status column (active <-> paused).
+Route::patch('/services/{service}/status', [ServiceController::class, 'updateStatus'])
+    ->whereNumber('service')
+    ->name('services.status');
+
+// DELETE /services/7 -> ServiceController@destroy : delete the service, its image rows and image files.
+// Sent by the form inside the "Are you sure?" confirmation modal on My services.
+Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
+    ->whereNumber('service')
+    ->name('services.destroy');
+
+// Service details page
+// ROUTE ORDER: this GET /services/{id} placeholder route stays LAST among the /services/... GET routes,
+// after the specific ones (/services/create, /services/{service}/edit), so a fixed word is never read as an id., e.g. /services/5 (only numbers, so it never clashes with other /services/... URLs)
 Route::get('/services/{id}', [ServiceController::class, 'show'])
     ->whereNumber('id')
     ->name('services.show');

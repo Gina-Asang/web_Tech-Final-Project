@@ -219,6 +219,45 @@
         <div class="col-lg-4">
             <div class="sc-sticky">
 
+                {{-- --- OWNER-ONLY BOX: "Edit service" button ---
+                     $isOwner comes from ServiceController@show(): it is true only when the service's user_id
+                     equals the current user's id (from the same temporary helper the create form uses).
+                     Everyone else never sees this box.
+                     IMPORTANT: hiding the button is only for a tidy page. It is NOT the security. If someone
+                     types /services/{id}/edit by hand, ServiceController@edit() checks ownership again on the
+                     server and answers 403 Forbidden. --}}
+                @if ($isOwner)
+                    <div class="card sc-panel mb-4 border-start border-4" style="border-color: var(--sc-teal) !important;">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="bi bi-person-check-fill text-teal"></i>
+                                <span class="fw-semibold text-navy">This is your service</span>
+                            </div>
+
+                            {{-- Not active = hidden from customers. Only the owner can open this page in that case
+                                 (show() gives everyone else a 404), so we explain why it looks "live" to them. --}}
+                            @if ($service->status !== 'active')
+                                <p class="small text-muted mb-3">
+                                    It is <strong>{{ $service->status }}</strong>, so customers cannot see it.
+                                    Only you can see this preview.
+                                </p>
+                            @endif
+
+                            <div class="d-grid gap-2">
+                                {{-- route('services.edit', $service->id) -> /services/7/edit (GET), which runs
+                                     ServiceController@edit and shows the pre-filled edit form --}}
+                                <a href="{{ route('services.edit', $service->id) }}" class="btn btn-teal">
+                                    <i class="bi bi-pencil-square me-1"></i> Edit service
+                                </a>
+                                {{-- quick way back to the list of all your services --}}
+                                <a href="{{ route('my-services.index') }}" class="btn btn-outline-teal btn-sm">
+                                    <i class="bi bi-grid me-1"></i> My services
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 {{-- --- Price + action buttons --- --}}
                 <div class="card sc-panel mb-4">
                     <div class="card-body p-4">
