@@ -2,6 +2,7 @@
 
 namespace App\Models; // this file lives in the App\Models folder
 
+use Illuminate\Database\Eloquent\Builder; // type for database queries
 use Illuminate\Database\Eloquent\Model; // Laravel's base Model class
 use Illuminate\Database\Eloquent\Relations\BelongsTo; // type for "belongs to" links
 use Illuminate\Database\Eloquent\Relations\HasMany; // type for "has many" links
@@ -37,5 +38,59 @@ class Service extends Model // Service is linked to the services table
     public function images(): HasMany
     {
         return $this->hasMany(ServiceImage::class)->orderBy('sort_order'); // lowest sort_order first
+    }
+
+    // Service::active() -> only services with status "active"
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('status', 'active');
+    }
+
+    // Service::filter([...]) -> applies the search filters from the URL
+    // used by both the web page and the API, so they always match
+    public function scopeFilter(Builder $query, array $filters): void
+    {
+        // keyword: matches title, description, category name or provider name
+        if (! empty($filters['search'])) {
+            $search = $filters['search']; // the word the user typed
+            $query->where(function ($q) use ($search) { // brackets so the "or"s only apply here
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"))  // category name
+                  ->orWhereHas('provider', fn ($p) => $p->where('name', 'like', "%{$search}%")); // provider name
+            });
+        }
+
+        // category filter
+        if (! empty($filters['category_id'])) {
+            $query->where('category_id', (int) $filters['category_id']); // only this category
+        }
+
+        // location filter: e.g. "Accra" matches "East Legon, Accra"
+        if (! empty($filters['location'])) {
+            $query->where('location', 'like', '%' . $filters['location'] . '%');
+        }
+
+        // lowest price (ignored if it is not a number)
+        if (is_numeric($filters['min_price'] ?? null)) {
+            $query->where('price', '>=', $filters['min_price']);
+        }
+
+        // highest price (ignored if it is not a number)
+        if (is_numeric($filters['max_price'] ?? null)) {
+            $query->where('price', '<=', $filters['max_price']);
+        }
+    }
+
+    // Service::sortBy('price_low') -> puts the results in order
+    public function scopeSortBy(Builder $query, ?string $sort): void
+    {
+        if ($sort === 'price_low') {
+            $query->orderByRaw('price IS NULL')->orderBy('price', 'asc'); // cheapest first, negotiable last
+        } elseif ($sort === 'price_high') {
+            $query->orderByRaw('price IS NULL')->orderBy('price', 'desc'); // most expensive first, negotiable last
+        } else {
+            $query->latest(); // newest first (the default)
+        }
     }
 }

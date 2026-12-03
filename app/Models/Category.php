@@ -16,6 +16,28 @@ class Category extends Model // Category is a model linked to the "categories" t
         'is_active',   // true = shown on the website, false = hidden
     ];
 
+    // a Bootstrap Icons name for each category (used on the cards and chips)
+    public const ICONS = [
+        'Hair & Beauty'            => 'bi-scissors',
+        'Home Repairs'             => 'bi-hammer',
+        'Plumbing'                 => 'bi-droplet-half',
+        'Electrical Work'          => 'bi-lightning-charge',
+        'Catering & Cooking'       => 'bi-egg-fried',
+        'Tailoring & Fashion'      => 'bi-rulers',
+        'Cleaning Services'        => 'bi-stars',
+        'Graphic Design'           => 'bi-palette',
+        'Tutoring'                 => 'bi-mortarboard',
+        'Web Development'          => 'bi-code-slash',
+        'Photography'              => 'bi-camera',
+        'Accounting & Bookkeeping' => 'bi-calculator',
+    ];
+
+    // this category's icon; a briefcase if it isn't in the list
+    public function icon(): string
+    {
+        return self::ICONS[$this->name] ?? 'bi-briefcase';
+    }
+
     // all the services in this category
     public function services(): HasMany
     {
