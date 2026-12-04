@@ -8,6 +8,11 @@
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}">
 </head>
 <body>
+@php
+    $jobsUrl = \Illuminate\Support\Facades\Route::has('jobs.index')
+        ? route('jobs.index')
+        : '#opportunities';
+@endphp
 @if (session('success'))
     <div class="success-message">
         {{ session('success') }}
@@ -24,9 +29,9 @@
 
         <div class="nav-links">
             <a href="{{ route('services.index') }}">Find Services</a>
-            <a href="#">Find Jobs</a>
-            <a href="#">How It Works</a>
-            <a href="#">Community</a>
+            <a href="{{ $jobsUrl }}">Find Jobs</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#community">Community</a>
         </div>
 
 
@@ -59,7 +64,7 @@
 
 
     <!-- Hero Section -->
-    <section class="hero">
+    <section class="hero" id="about">
 
         <div class="hero-content">
 
@@ -74,7 +79,7 @@
 
             <div class="hero-actions">
                 <a href="{{ route('services.index') }}" class="primary-btn">Find a Service</a>
-                <a href="#" class="secondary-btn">Find Opportunities</a>
+                <a href="{{ $jobsUrl }}" class="secondary-btn">Find Opportunities</a>
             </div>
 
         </div>
@@ -91,7 +96,7 @@
 
     </section>
 <!-- Popular Service Categories -->
-<section class="categories-section">
+<section class="categories-section" id="categories">
 
 <div class="section-heading">
 
@@ -148,7 +153,7 @@
 </section>
 
 <!-- How SkillConnect Works -->
-<section class="how-it-works-section">
+<section class="how-it-works-section" id="how-it-works">
 
     <div class="section-heading">
 
@@ -331,7 +336,7 @@
 </section>
 
 <!-- Recent Opportunities -->
-<section class="opportunities-section">
+<section class="opportunities-section" id="opportunities">
 
     <div class="section-heading">
         <div>
@@ -339,7 +344,7 @@
             <p>Find jobs, internships and freelance opportunities.</p>
         </div>
 
-        <a href="#" class="view-all">View all opportunities →</a>
+        <a href="{{ $jobsUrl }}" class="view-all">View all opportunities →</a>
     </div>
 
     <div class="opportunities-grid">
@@ -360,7 +365,7 @@
 
             <div class="opportunity-footer">
                 <span class="opportunity-deadline">Deadline: 30 Nov 2026</span>
-                <a href="#" class="opportunity-link">View details →</a>
+                <a href="{{ $jobsUrl }}" class="opportunity-link">Browse opportunities →</a>
             </div>
 
         </div>
@@ -381,7 +386,7 @@
 
             <div class="opportunity-footer">
                 <span class="opportunity-deadline">Deadline: 5 Dec 2026</span>
-                <a href="#" class="opportunity-link">View details →</a>
+                <a href="{{ $jobsUrl }}" class="opportunity-link">Browse opportunities →</a>
             </div>
 
         </div>
@@ -402,7 +407,7 @@
 
             <div class="opportunity-footer">
                 <span class="opportunity-deadline">Deadline: 20 Dec 2026</span>
-                <a href="#" class="opportunity-link">View details →</a>
+                <a href="{{ $jobsUrl }}" class="opportunity-link">Browse opportunities →</a>
             </div>
 
         </div>
@@ -410,7 +415,7 @@
     </div>
 </section>
 <!-- Built on Trust -->
-<section class="trust-section">
+<section class="trust-section" id="community">
 
     <div class="trust-heading">
         <h2>Built on trust</h2>
@@ -464,8 +469,8 @@
         </p>
 
         <div class="cta-buttons">
-            <a href="#" class="cta-primary">Join SkillConnect</a>
-            <a href="#" class="cta-secondary">Post a job</a>
+            <a href="{{ route('register') }}" class="cta-primary">Join SkillConnect</a>
+            <a href="{{ route('register', ['account_type' => 'business']) }}" class="cta-secondary">Post a job</a>
         </div>
     </div>
 
@@ -491,25 +496,26 @@
         <div class="footer-column">
             <h3>Platform</h3>
             <a href="{{ route('services.index') }}">Find Services</a>
-            <a href="#">Find Jobs</a>
+            <a href="{{ $jobsUrl }}">Find Jobs</a>
             <a href="{{ route('services.index') }}">Browse Categories</a>
-            <a href="#">How It Works</a>
+            <a href="#how-it-works">How It Works</a>
         </div>
 
         <!-- Company -->
         <div class="footer-column">
             <h3>Company</h3>
-            <a href="#">About Us</a>
-            <a href="#">Contact Us</a>
-            <a href="#">Community</a>
+            <a href="#about">About Us</a>
+            <a href="#social-links">Contact Us</a>
+            <a href="#community">Community</a>
         </div>
 
         <!-- Legal -->
         <div class="footer-column">
             <h3>Legal</h3>
-            <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
-            <a href="#">Community Guidelines</a>
+            <a href="#legal-info">Privacy Policy</a>
+            <a href="#legal-info">Terms of Service</a>
+            <a href="#legal-info">Community Guidelines</a>
+            <p class="footer-note" id="legal-info">Privacy, terms, and community policy pages are being prepared for this project.</p>
         </div>
 
     </div>
@@ -519,10 +525,10 @@
 
         <p>© 2026 SkillConnect. All rights reserved.</p>
 
-        <div class="footer-socials">
-            <a href="#">Facebook</a>
-            <a href="#">Instagram</a>
-            <a href="#">LinkedIn</a>
+        <div class="footer-socials" id="social-links">
+            <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Facebook in a new tab">Facebook</a>
+            <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram in a new tab">Instagram</a>
+            <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="Open LinkedIn in a new tab">LinkedIn</a>
         </div>
 
     </div>

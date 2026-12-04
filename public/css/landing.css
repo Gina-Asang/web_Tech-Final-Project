@@ -8,6 +8,11 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 20px;
+}
+
 body {
     font-family: Arial, Helvetica, sans-serif;
     background-color: #f8f8f6;
@@ -1013,4 +1018,11 @@ a {
     font-size: 12px !important;
     cursor: pointer;
     box-shadow: none !important;
+}
+
+.footer-note {
+    margin: 14px 0 0;
+    color: #a8b5c8;
+    font-size: 11px;
+    line-height: 1.5;
 }
