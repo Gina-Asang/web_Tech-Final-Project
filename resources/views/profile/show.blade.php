@@ -42,8 +42,6 @@
             @endif
             @if ($hasApplicationsPage)
                 <a href="{{ route('applications.index') }}">My applications</a>
-            @else
-                <a href="#applications-dashboard">My applications</a>
             @endif
             <a class="nav-current" href="{{ route('profile.show') }}">My profile</a>
         </nav>
@@ -91,44 +89,6 @@
             <div class="profile-actions">
                 <a href="{{ route('profile.edit') }}" class="button button-primary">Edit profile</a>
                 <a href="{{ route('services.index') }}" class="button button-secondary">Browse services</a>
-            </div>
-        </section>
-
-        <section class="profile-card dashboard-panel" aria-labelledby="dashboard-heading">
-            <div class="section-heading">
-                <div><p class="eyebrow">YOUR WORKSPACE</p><h2 id="dashboard-heading">Dashboard</h2></div>
-            </div>
-            <div class="dashboard-grid">
-                <a class="dashboard-tile" href="{{ route('services.index') }}">
-                    <span class="dashboard-tile-icon" aria-hidden="true">⌕</span>
-                    <span><strong>Browse services</strong><span class="dashboard-tile-copy">Find skilled people and services.</span></span>
-                </a>
-                @if ($hasJobsPage)
-                    <a class="dashboard-tile" href="{{ route('jobs.index') }}">
-                        <span class="dashboard-tile-icon" aria-hidden="true">↗</span>
-                        <span><strong>Browse jobs</strong><span class="dashboard-tile-copy">Explore jobs and internships.</span></span>
-                    </a>
-                @else
-                    <div class="dashboard-tile dashboard-tile-pending">
-                        <span class="dashboard-tile-icon" aria-hidden="true">↗</span>
-                        <span><strong>Browse jobs</strong><span class="dashboard-tile-copy">Job listings will be available here soon.</span></span>
-                    </div>
-                @endif
-                @if ($hasApplicationsPage)
-                    <a class="dashboard-tile" id="applications-dashboard" href="{{ route('applications.index') }}">
-                        <span class="dashboard-tile-icon" aria-hidden="true">▤</span>
-                        <span><strong>My applications</strong><span class="dashboard-tile-copy">Track the jobs you have applied for.</span></span>
-                    </a>
-                @else
-                    <div class="dashboard-tile dashboard-tile-pending" id="applications-dashboard">
-                        <span class="dashboard-tile-icon" aria-hidden="true">▤</span>
-                        <span><strong>My applications</strong><span class="dashboard-tile-copy">Your application page will be connected here.</span></span>
-                    </div>
-                @endif
-                <a class="dashboard-tile" href="{{ route('profile.edit') }}">
-                    <span class="dashboard-tile-icon" aria-hidden="true">✎</span>
-                    <span><strong>Update my profile</strong><span class="dashboard-tile-copy">Keep your skills and details up to date.</span></span>
-                </a>
             </div>
         </section>
 

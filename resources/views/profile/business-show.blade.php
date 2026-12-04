@@ -69,50 +69,6 @@
             </div>
         </section>
 
-        <section class="profile-card dashboard-panel" aria-labelledby="business-dashboard-heading">
-            <div class="section-heading">
-                <div><p class="eyebrow">YOUR WORKSPACE</p><h2 id="business-dashboard-heading">Dashboard</h2></div>
-            </div>
-            <div class="dashboard-grid">
-                <a class="dashboard-tile" href="{{ route('my-services.index') }}">
-                    <span class="dashboard-tile-icon" aria-hidden="true">▤</span>
-                    <span><strong>Manage services</strong><span class="dashboard-tile-copy">Review and update your services.</span></span>
-                </a>
-                @if ($hasJobsPage)
-                    <a class="dashboard-tile" href="{{ route('jobs.index') }}">
-                        <span class="dashboard-tile-icon" aria-hidden="true">⌕</span>
-                        <span><strong>Browse jobs</strong><span class="dashboard-tile-copy">Explore opportunities on SkillConnect.</span></span>
-                    </a>
-                @endif
-                @if ($hasEmployerDashboard)
-                    <a class="dashboard-tile" href="{{ route('employer.dashboard') }}">
-                        <span class="dashboard-tile-icon" aria-hidden="true">▦</span>
-                        <span><strong>My jobs</strong><span class="dashboard-tile-copy">Manage your job posts and applicants.</span></span>
-                    </a>
-                @else
-                    <div class="dashboard-tile dashboard-tile-pending">
-                        <span class="dashboard-tile-icon" aria-hidden="true">▦</span>
-                        <span><strong>My jobs</strong><span class="dashboard-tile-copy">Your jobs dashboard will be available here soon.</span></span>
-                    </div>
-                @endif
-                @if ($hasJobCreatePage)
-                    <a class="dashboard-tile" href="{{ route('jobs.create') }}">
-                        <span class="dashboard-tile-icon" aria-hidden="true">＋</span>
-                        <span><strong>Post a job</strong><span class="dashboard-tile-copy">Share an opportunity with job seekers.</span></span>
-                    </a>
-                @else
-                    <div class="dashboard-tile dashboard-tile-pending">
-                        <span class="dashboard-tile-icon" aria-hidden="true">＋</span>
-                        <span><strong>Post a job</strong><span class="dashboard-tile-copy">Job posting will be available here soon.</span></span>
-                    </div>
-                @endif
-                <a class="dashboard-tile" href="{{ route('business-profile.edit') }}">
-                    <span class="dashboard-tile-icon" aria-hidden="true">✎</span>
-                    <span><strong>Edit business profile</strong><span class="dashboard-tile-copy">Update your business details.</span></span>
-                </a>
-            </div>
-        </section>
-
         <div class="profile-content-grid">
             <div class="profile-column">
                 <section class="profile-card">
