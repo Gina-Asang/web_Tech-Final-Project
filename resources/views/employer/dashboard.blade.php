@@ -124,12 +124,10 @@
 
                     {{-- right: the buttons (they wrap onto more lines on narrow screens) --}}
                     <div class="d-flex flex-wrap gap-2 align-items-start flex-shrink-0">
-                        {{-- the applicants page is built later; the button appears once its route exists --}}
-                        @if (Route::has('jobs.applicants'))
-                            <a href="{{ route('jobs.applicants', $job) }}" class="btn btn-sm btn-teal">
-                                <i class="bi bi-people me-1"></i> Applicants
-                            </a>
-                        @endif
+                        {{-- everyone who applied to this job: status changes and private notes --}}
+                        <a href="{{ route('jobs.applicants', $job) }}" class="btn btn-sm btn-teal">
+                            <i class="bi bi-people me-1"></i> Applicants
+                        </a>
                         <a href="{{ route('jobs.show', $job) }}" class="btn btn-sm btn-outline-secondary">View</a>
                         <a href="{{ route('jobs.edit', $job) }}" class="btn btn-sm btn-outline-teal">Edit</a>
                         {{-- Publish / Close / Reopen. After pressing one, back() returns to this dashboard --}}

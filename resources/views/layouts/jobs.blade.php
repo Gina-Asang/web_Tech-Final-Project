@@ -222,26 +222,21 @@
 
                     {{-- @auth ... @endauth = only shown when someone is logged in --}}
                     @auth
-                        {{-- links for EMPLOYERS (business accounts).
-                             Route::has('name') = "does this route exist yet?". The pages are built one by one,
-                             so a link only appears once its page exists (no broken links in between). --}}
+                        {{-- links for EMPLOYERS (business accounts) --}}
                         @if (auth()->user()->account_type === 'business')
-                            @if (Route::has('employer.dashboard'))
-                                <li class="nav-item">
-                                    <a class="nav-link {{ request()->routeIs('employer.*') ? 'active' : '' }}" href="{{ route('employer.dashboard') }}">My jobs</a>
-                                </li>
-                            @endif
-                            @if (Route::has('jobs.create'))
-                                <li class="nav-item">
-                                    <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('jobs.create') }}">
-                                        <i class="bi bi-plus-lg me-1"></i> Post a job
-                                    </a>
-                                </li>
-                            @endif
+                            <li class="nav-item">
+                                {{-- highlighted on the dashboard AND on an applicants page (both are "my jobs") --}}
+                                <a class="nav-link {{ request()->routeIs('employer.*', 'jobs.applicants') ? 'active' : '' }}" href="{{ route('employer.dashboard') }}">My jobs</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('jobs.create') }}">
+                                    <i class="bi bi-plus-lg me-1"></i> Post a job
+                                </a>
+                            </li>
                         @endif
 
                         {{-- links for JOB SEEKERS (individual accounts) --}}
-                        @if (auth()->user()->account_type === 'individual' && Route::has('applications.index'))
+                        @if (auth()->user()->account_type === 'individual')
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('applications.*') ? 'active' : '' }}" href="{{ route('applications.index') }}">My applications</a>
                             </li>

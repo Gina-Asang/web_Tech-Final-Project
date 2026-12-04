@@ -112,6 +112,9 @@
                             </p>
                             {{-- owner tools: edit, and the Publish / Close / Reopen buttons that fit the current status --}}
                             <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ route('jobs.applicants', $job) }}" class="btn btn-teal">
+                                    <i class="bi bi-people me-1"></i> Applicants
+                                </a>
                                 <a href="{{ route('jobs.edit', $job) }}" class="btn btn-outline-teal">
                                     <i class="bi bi-pencil me-1"></i> Edit
                                 </a>
@@ -129,12 +132,10 @@
                             <p class="small mb-3">
                                 Current status: <span class="badge sc-badge">{{ $existingApplication->statusLabel() }}</span>
                             </p>
-                            {{-- link to My Applications, once that page exists --}}
-                            @if (Route::has('applications.index'))
-                                <a href="{{ route('applications.index') }}" class="btn btn-outline-teal w-100">
-                                    <i class="bi bi-list-check me-1"></i> View my applications
-                                </a>
-                            @endif
+                            {{-- link to My Applications, where they can follow the timeline --}}
+                            <a href="{{ route('applications.index') }}" class="btn btn-outline-teal w-100">
+                                <i class="bi bi-list-check me-1"></i> View my applications
+                            </a>
 
                         @elseif (! $job->isOpen())
                             {{-- 3) the job is closed or the deadline has passed: nobody can apply --}}

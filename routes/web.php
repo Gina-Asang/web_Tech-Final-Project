@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController; // the controller for se
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\ApplicantController; // employers managing applicants (Person 3)
 use App\Http\Controllers\ApplicationController; // applying for jobs + CV downloads (Person 3)
 use App\Http\Controllers\EmployerDashboardController; // the employer dashboard (Person 3)
 use App\Http\Controllers\IndividualProfileController;
@@ -193,6 +194,18 @@ Route::middleware(['auth', 'account.type:business'])->group(function () {
 
     // GET /employer/dashboard -> the employer's own jobs with application counts
     Route::get('/employer/dashboard', [EmployerDashboardController::class, 'index'])->name('employer.dashboard');
+
+    // GET /jobs/3/applicants -> everyone who applied to job 3 (only if job 3 is theirs)
+    Route::get('/jobs/{opportunity}/applicants', [ApplicantController::class, 'index'])
+        ->whereNumber('opportunity')->name('jobs.applicants');
+
+    // PATCH /applications/5/status -> change one applicant's status (sent by Fetch, answers with JSON)
+    Route::patch('/applications/{application}/status', [ApplicantController::class, 'updateStatus'])
+        ->whereNumber('application')->name('applicants.status');
+
+    // PATCH /applications/5/notes -> save the employer's private notes (sent by Fetch, answers with JSON)
+    Route::patch('/applications/{application}/notes', [ApplicantController::class, 'updateNotes'])
+        ->whereNumber('application')->name('applicants.notes');
 });
 
 // ---------------------------------------------------------------------------
