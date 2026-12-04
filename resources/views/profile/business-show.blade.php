@@ -3,53 +3,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Business Profile - SkillConnect</title>
+    <title>{{ optional($profile)->organisation_name ?: 'Business profile' }} - SkillConnect</title>
     <link rel="stylesheet" href="{{ asset('css/profile.css') }}">
 </head>
 <body>
+    @php
+        $businessName = optional($profile)->organisation_name ?: $user->name;
+        $logoPath = optional($profile)->logo;
+        $logoUrl = $logoPath
+            ? (filter_var($logoPath, FILTER_VALIDATE_URL) ? $logoPath : asset('storage/' . ltrim($logoPath, '/')))
+            : null;
+    @endphp
+
     <header class="navbar">
-        <div class="logo">
-            <span class="logo-icon">S</span>
-            <span>SkillConnect</span>
-        </div>
-
-        <nav>
-            <a href="{{ route('services.index') }}">Browse Services</a>
-            <a href="{{ route('my-services.index') }}">My Services</a>
+        <a class="logo" href="{{ route('services.index') }}" aria-label="SkillConnect home">
+            <span class="logo-icon">S</span><span>SkillConnect</span>
+        </a>
+        <nav aria-label="Main navigation">
+            <a href="{{ route('services.index') }}">Browse services</a>
+            <a href="{{ route('my-services.index') }}">My services</a>
         </nav>
-
         <div class="nav-user">
-            {{ $user->name }}
+            <span>{{ $user->name }}</span>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button class="nav-logout" type="submit">Sign out</button>
+            </form>
         </div>
     </header>
 
     <main class="profile-container">
         @if (session('success'))
-            <div class="success-message">{{ session('success') }}</div>
+            <div class="success-message" role="status">{{ session('success') }}</div>
         @endif
 
-        <section class="profile-header">
-            <div class="profile-avatar">
-                {{ strtoupper(substr(optional($profile)->organisation_name ?: $user->name, 0, 1)) }}
+        <section class="profile-header business-profile-header">
+            <div class="profile-avatar business-logo">
+                @if ($logoUrl)
+                    <img src="{{ $logoUrl }}" alt="{{ $businessName }} logo">
+                @else
+                    {{ mb_strtoupper(mb_substr($businessName, 0, 1)) }}
+                @endif
             </div>
-
             <div class="profile-info">
-                <h1>{{ optional($profile)->organisation_name ?: $user->name }}</h1>
-                <p class="headline">{{ optional($profile)->industry ?: 'Business account' }}</p>
-                <p class="location">📍 {{ optional($profile)->location ?: 'Add your business location' }}</p>
+                <p class="eyebrow">BUSINESS PROFILE</p>
+                <h1>{{ $businessName }}</h1>
+                <p class="headline">{{ optional($profile)->industry ?: 'Add your business industry' }}</p>
+                <p class="location">{{ optional($profile)->location ?: 'Add your business location' }}</p>
+            </div>
+            <div class="profile-actions">
+                <a href="{{ route('business-profile.edit') }}" class="button button-primary">Edit business profile</a>
+                <a href="{{ route('my-services.index') }}" class="button button-secondary">Manage services</a>
             </div>
         </section>
 
-        <section class="profile-card">
-            <h2>About the business</h2>
-            <p>{{ optional($profile)->description ?: 'No business description has been added yet.' }}</p>
-        </section>
+        <div class="profile-content-grid">
+            <div class="profile-column">
+                <section class="profile-card">
+                    <div class="section-heading">
+                        <div><p class="eyebrow">WHO YOU ARE</p><h2>About the business</h2></div>
+                        <a class="text-action" href="{{ route('business-profile.edit') }}">Edit</a>
+                    </div>
+                    @if (optional($profile)->description)
+                        <p class="profile-copy">{{ $profile->description }}</p>
+                    @else
+                        <div class="empty-state">
+                            <span class="empty-state-icon" aria-hidden="true">✦</span>
+                            <div>
+                                <h3>Introduce your business</h3>
+                                <p>Share what your business does and what customers can expect.</p>
+                                <a href="{{ route('business-profile.edit') }}">Add a description</a>
+                            </div>
+                        </div>
+                    @endif
+                </section>
 
-        <section class="profile-card">
-            <h2>Contact details</h2>
-            <p>Email: {{ optional($profile)->contact_email ?: $user->email }}</p>
-            <p>Phone: {{ optional($profile)->contact_phone ?: ($user->phone ?: 'Not provided') }}</p>
-        </section>
+                <section class="profile-card">
+                    <div class="section-heading">
+                        <div><p class="eyebrow">WHAT YOU OFFER</p><h2>Active services</h2></div>
+                        <a class="text-action" href="{{ route('my-services.index') }}">Manage</a>
+                    </div>
+                    @if ($services->isNotEmpty())
+                        <div class="service-list">
+                            @foreach ($services as $service)
+                                <article class="service-summary">
+                                    <div>
+                                        <p class="service-category">{{ $service->category?->name ?: 'SkillConnect service' }}</p>
+                                        <h3>{{ $service->title }}</h3>
+                                        <p class="service-description">{{ \Illuminate\Support\Str::limit($service->description, 125) }}</p>
+                                    </div>
+                                    <span class="service-price">{{ $service->formattedPrice() }}</span>
+                                </article>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="empty-state">
+                            <span class="empty-state-icon" aria-hidden="true">＋</span>
+                            <div>
+                                <h3>No active services yet</h3>
+                                <p>Services you publish will be shown here.</p>
+                                <a href="{{ route('services.create') }}">Create a service</a>
+                            </div>
+                        </div>
+                    @endif
+                </section>
+            </div>
+
+            <aside class="profile-column">
+                <section class="profile-card account-card">
+                    <p class="eyebrow">BUSINESS DETAILS</p>
+                    <h2>Contact information</h2>
+                    <div class="contact-row">
+                        <span class="contact-icon" aria-hidden="true">◎</span>
+                        <div><span class="contact-label">Industry</span><p>{{ optional($profile)->industry ?: 'Not added yet' }}</p></div>
+                    </div>
+                    <div class="contact-row">
+                        <span class="contact-icon" aria-hidden="true">⌖</span>
+                        <div><span class="contact-label">Location</span><p>{{ optional($profile)->location ?: 'Not added yet' }}</p></div>
+                    </div>
+                    <div class="contact-row">
+                        <span class="contact-icon" aria-hidden="true">@</span>
+                        <div><span class="contact-label">Business email</span><p>{{ optional($profile)->contact_email ?: $user->email }}</p></div>
+                    </div>
+                    <div class="contact-row">
+                        <span class="contact-icon" aria-hidden="true">☎</span>
+                        <div><span class="contact-label">Business phone</span><p>{{ optional($profile)->contact_phone ?: ($user->phone ?: 'Not added yet') }}</p></div>
+                    </div>
+                    <a href="{{ route('business-profile.edit') }}" class="button button-secondary button-full business-details-action">Update business details</a>
+                </section>
+            </aside>
+        </div>
+
+        <p class="privacy-notice">Keep your business details up to date so customers know how to reach you.</p>
     </main>
 </body>
 </html>

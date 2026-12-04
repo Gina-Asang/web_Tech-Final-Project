@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\IndividualProfileController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController; // the controller for service pages
@@ -54,6 +55,14 @@ Route::middleware(['auth', 'account.type:individual'])->group(function () {
         ->name('profile.update');
 });
 
+// Business profile editing routes
+Route::middleware(['auth', 'account.type:business'])->group(function () {
+    Route::get('/business-profile/edit', [BusinessProfileController::class, 'edit'])
+        ->name('business-profile.edit');
+
+    Route::put('/business-profile', [BusinessProfileController::class, 'update'])
+        ->name('business-profile.update');
+});
 // Browse Services page
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 

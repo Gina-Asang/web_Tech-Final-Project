@@ -195,3 +195,12 @@ button { cursor: pointer; }
     .avatar-upload-row { align-items: flex-start; flex-direction: column; }
     .edit-form-actions { position: static; padding-top: 0; background: none; }
 }
+/* Business profile */
+.business-logo { border-radius: 22px; }
+.business-profile-header .profile-info .eyebrow { margin-bottom: 5px; }
+.business-profile-header .profile-info h1 { margin-bottom: 8px; }
+.business-profile-header .profile-actions { min-width: 190px; }
+.business-details-action { margin-top: 22px; }
+@media (max-width: 700px) {
+    .business-profile-header .profile-actions { flex-direction: column; width: 100%; }
+}
