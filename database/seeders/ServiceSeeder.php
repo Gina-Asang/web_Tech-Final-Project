@@ -18,10 +18,10 @@ class ServiceSeeder extends Seeder
     {
         // the sample providers
         $providers = [
-            ['name' => 'Akosua Mensah', 'email' => 'akosua@example.com'],
-            ['name' => 'Kwabena Owusu', 'email' => 'kwabena@example.com'],
-            ['name' => 'Esi Boateng', 'email' => 'esi@example.com'],
-            ['name' => 'Yaw Asante', 'email' => 'yaw@example.com'],
+            ['name' => 'Akosua Mensah', 'email' => 'akosua@example.com', 'phone' => '+233200000001'],
+            ['name' => 'Kwabena Owusu', 'email' => 'kwabena@example.com', 'phone' => '+233200000002'],
+            ['name' => 'Esi Boateng', 'email' => 'esi@example.com', 'phone' => '+233200000003'],
+            ['name' => 'Yaw Asante', 'email' => 'yaw@example.com', 'phone' => '+233200000004'],
         ];
 
         $users = []; // will hold the saved users
@@ -32,6 +32,8 @@ class ServiceSeeder extends Seeder
                 ['email' => $provider['email']], // look for this email
                 [
                     'name' => $provider['name'], // their name
+                    'phone' => $provider['phone'], // required by the authentication schema
+                    'account_type' => 'business',
                     'password' => Hash::make('password'), // password is "password"
                 ]
             );

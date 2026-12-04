@@ -56,6 +56,9 @@ Route::middleware(['auth', 'account.type:individual'])->group(function () {
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 
 // ---------------------------------------------------------------------------
+Route::middleware(['auth', 'account.type:business'])->group(function () {
+    // Service creation and management require a signed-in business account.
+
 // CREATE SERVICE (two routes that work as a pair)
 // ---------------------------------------------------------------------------
 // How a request reaches the controller:
@@ -143,6 +146,8 @@ Route::patch('/services/{service}/status', [ServiceController::class, 'updateSta
 Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
     ->whereNumber('service')
     ->name('services.destroy');
+
+});
 
 // Service details page
 // ROUTE ORDER: this GET /services/{id} placeholder route stays LAST among the /services/... GET routes,

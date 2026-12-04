@@ -23,7 +23,7 @@
         </div>
 
         <div class="nav-links">
-            <a href="#">Find Services</a>
+            <a href="{{ route('services.index') }}">Find Services</a>
             <a href="#">Find Jobs</a>
             <a href="#">How It Works</a>
             <a href="#">Community</a>
@@ -73,20 +73,20 @@
             </p>
 
             <div class="hero-actions">
-                <a href="#" class="primary-btn">Find a Service</a>
+                <a href="{{ route('services.index') }}" class="primary-btn">Find a Service</a>
                 <a href="#" class="secondary-btn">Find Opportunities</a>
             </div>
 
             <!-- Search Bar -->
-            <div class="search-bar">
+            <form class="search-bar" action="{{ route('services.index') }}" method="GET">
 
-                <input type="text" placeholder="Skill, service or keyword">
+                <input type="text" name="search" placeholder="Skill, service or keyword">
 
-                <input type="text" placeholder="Location (e.g. Kumasi)">
+                <input type="text" name="location" placeholder="Location (e.g. Kumasi)">
 
-                <button type="button">Search</button>
+                <button type="submit">Search</button>
 
-            </div>
+            </form>
 
         </div>
 
@@ -111,7 +111,7 @@
         <p>Browse providers by what you need done</p>
     </div>
 
-    <a href="#" class="view-all">View all categories →</a>
+    <a href="{{ route('services.index') }}" class="view-all">View all categories →</a>
 
 </div>
 
@@ -265,7 +265,7 @@
             <p>Discover skilled people ready to help you.</p>
         </div>
 
-        <a href="#" class="view-all">View all providers →</a>
+        <a href="{{ route('services.index') }}" class="view-all">View all providers →</a>
     </div>
 
     <div class="providers-grid">
@@ -501,9 +501,9 @@
         <!-- Platform -->
         <div class="footer-column">
             <h3>Platform</h3>
-            <a href="#">Find Services</a>
+            <a href="{{ route('services.index') }}">Find Services</a>
             <a href="#">Find Jobs</a>
-            <a href="#">Browse Categories</a>
+            <a href="{{ route('services.index') }}">Browse Categories</a>
             <a href="#">How It Works</a>
         </div>
 

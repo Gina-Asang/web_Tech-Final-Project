@@ -282,6 +282,7 @@
             <div class="d-flex align-items-center gap-3">
                 <a class="nav-link" href="{{ route('services.index') }}">Browse Services</a>
 
+                @if (auth()->check() && auth()->user()->account_type === 'business')
                 {{-- "My services" link: route('my-services.index') becomes /my-services, which runs
                      ServiceController@myServices and lists ALL of the current user's services (draft, active, paused).
                      request()->routeIs('my-services.*') is true while we are ON that page, so the link is
@@ -298,6 +299,7 @@
                 <a class="btn btn-teal btn-sm rounded-pill px-3" href="{{ route('services.create') }}">
                     <i class="bi bi-plus-lg me-1"></i> Post a service
                 </a>
+                @endif
             </div>
         </div>
     </nav>
