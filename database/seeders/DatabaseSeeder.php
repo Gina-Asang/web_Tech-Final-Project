@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'phone' => '0200000000',
+            'account_type' => 'individual',
         ]);
 
         // runs CategorySeeder, which adds all the service categories
@@ -27,5 +29,8 @@ class DatabaseSeeder extends Seeder
 
         // runs ServiceSeeder, which adds sample providers and services (needs categories first)
         $this->call(ServiceSeeder::class);
+
+        // runs OpportunitySeeder, which adds sample employers, jobs and applications
+        $this->call(OpportunitySeeder::class);
     }
 }

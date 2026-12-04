@@ -4,8 +4,12 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\ApplicantController; // employers managing applicants (Person 3)
+use App\Http\Controllers\ApplicationController; // applying for jobs + CV downloads (Person 3)
 use App\Http\Controllers\BusinessProfileController;
+use App\Http\Controllers\EmployerDashboardController; // the employer dashboard (Person 3)
 use App\Http\Controllers\IndividualProfileController;
+use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController; // the controller for service pages
 use Illuminate\Support\Facades\Route;
@@ -166,3 +170,99 @@ Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
 Route::get('/services/{id}', [ServiceController::class, 'show'])
     ->whereNumber('id')
     ->name('services.show');
+
+// ===========================================================================
+// JOBS & EMPLOYER MANAGEMENT (Person 3)
+// ===========================================================================
+// In the code a job is called an "Opportunity", because Laravel already uses the word "Job"
+// for background tasks. The web addresses still say /jobs, because that is what users expect.
+
+// Browse Jobs page: GET /jobs -> OpportunityController@index
+// Public (no login needed): anyone can look for jobs. Only published, not-expired jobs are shown.
+Route::get('/jobs', [OpportunityController::class, 'index'])->name('jobs.index');
+
+// ---------------------------------------------------------------------------
+// EMPLOYER ONLY: post, edit, publish/close/reopen jobs
+// ---------------------------------------------------------------------------
+// middleware = checks that run BEFORE the controller:
+//   'auth'                  -> must be logged in (otherwise Laravel sends them to /login, then back here)
+//   'account.type:business' -> must be a business account (otherwise 403 Forbidden)
+// Inside the controller we ALSO check that the job belongs to them (authorizeOwner()).
+Route::middleware(['auth', 'account.type:business'])->group(function () {
+
+    // GET /jobs/create -> the empty form. Written BEFORE /jobs/{opportunity} (good habit; whereNumber also protects it)
+    Route::get('/jobs/create', [OpportunityController::class, 'create'])->name('jobs.create');
+
+    // POST /jobs -> save a new job (POST = create something new)
+    Route::post('/jobs', [OpportunityController::class, 'store'])->name('jobs.store');
+
+    // GET /jobs/3/edit -> the form, filled in
+    Route::get('/jobs/{opportunity}/edit', [OpportunityController::class, 'edit'])
+        ->whereNumber('opportunity')->name('jobs.edit');
+
+    // PUT /jobs/3 -> save the edited job (PUT = replace an existing thing; the form fakes it with @method('PUT'))
+    Route::put('/jobs/{opportunity}', [OpportunityController::class, 'update'])
+        ->whereNumber('opportunity')->name('jobs.update');
+
+    // PATCH /jobs/3/status -> Publish / Close / Reopen (PATCH = change only PART of it, here the status)
+    Route::patch('/jobs/{opportunity}/status', [OpportunityController::class, 'updateStatus'])
+        ->whereNumber('opportunity')->name('jobs.status');
+
+    // GET /employer/dashboard -> the employer's own jobs with application counts
+    Route::get('/employer/dashboard', [EmployerDashboardController::class, 'index'])->name('employer.dashboard');
+
+    // GET /jobs/3/applicants -> everyone who applied to job 3 (only if job 3 is theirs)
+    Route::get('/jobs/{opportunity}/applicants', [ApplicantController::class, 'index'])
+        ->whereNumber('opportunity')->name('jobs.applicants');
+
+    // PATCH /applications/5/status -> change one applicant's status (sent by Fetch, answers with JSON)
+    Route::patch('/applications/{application}/status', [ApplicantController::class, 'updateStatus'])
+        ->whereNumber('application')->name('applicants.status');
+
+    // PATCH /applications/5/notes -> save the employer's private notes (sent by Fetch, answers with JSON)
+    Route::patch('/applications/{application}/notes', [ApplicantController::class, 'updateNotes'])
+        ->whereNumber('application')->name('applicants.notes');
+});
+
+// ---------------------------------------------------------------------------
+// JOB SEEKERS ONLY: apply for a job (3 steps: form -> review -> submit)
+// ---------------------------------------------------------------------------
+// 'auth' -> a visitor is sent to /login first, and Laravel brings them back here afterwards
+// 'account.type:individual' -> business accounts get 403 (they post jobs, they don't apply)
+Route::middleware(['auth', 'account.type:individual'])->group(function () {
+
+    // GET /jobs/3/apply -> the form (CV upload + cover letter)
+    Route::get('/jobs/{opportunity}/apply', [ApplicationController::class, 'create'])
+        ->whereNumber('opportunity')->name('applications.create');
+
+    // POST /jobs/3/apply/review -> check the form, keep the CV temporarily, show the review page
+    Route::post('/jobs/{opportunity}/apply/review', [ApplicationController::class, 'review'])
+        ->whereNumber('opportunity')->name('applications.review');
+
+    // POST /jobs/3/apply -> "Submit application": actually save it
+    Route::post('/jobs/{opportunity}/apply', [ApplicationController::class, 'store'])
+        ->whereNumber('opportunity')->name('applications.store');
+
+    // GET /my-applications -> the job seeker's own applications with their status timelines
+    Route::get('/my-applications', [ApplicationController::class, 'index'])->name('applications.index');
+
+    // PATCH /applications/5/withdraw -> the applicant takes their application back
+    Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])
+        ->whereNumber('application')->name('applications.withdraw');
+});
+
+// GET /applications/5/cv -> download a CV. Only 'auth' here, because BOTH the applicant and the employer
+// may download it; the controller checks it is one of those two (403 for anyone else).
+Route::get('/applications/{application}/cv', [ApplicationController::class, 'downloadCv'])
+    ->middleware('auth')
+    ->whereNumber('application')
+    ->name('applications.cv');
+
+// Job details page: GET /jobs/3 -> OpportunityController@show
+// Public too. {opportunity} + "Opportunity $opportunity" in the controller = route model binding
+// (Laravel loads job 3 for us, or shows 404). whereNumber() only accepts digits, so a later fixed
+// address like /jobs/create can never be mistaken for a job id.
+// Drafts are only shown to their owner (checked inside the controller).
+Route::get('/jobs/{opportunity}', [OpportunityController::class, 'show'])
+    ->whereNumber('opportunity')
+    ->name('jobs.show');
