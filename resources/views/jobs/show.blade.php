@@ -106,10 +106,17 @@
                         @if ($isOwner)
                             {{-- 1) the employer who posted this job --}}
                             <h2><i class="bi bi-person-badge me-1"></i> This is your job</h2>
-                            <p class="small text-muted mb-0">
+                            <p class="small text-muted mb-3">
                                 Status: <strong class="text-navy">{{ $job->statusLabel() }}</strong>.
                                 Job seekers see an Apply button here while the job is active and before the deadline.
                             </p>
+                            {{-- owner tools: edit, and the Publish / Close / Reopen buttons that fit the current status --}}
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ route('jobs.edit', $job) }}" class="btn btn-outline-teal">
+                                    <i class="bi bi-pencil me-1"></i> Edit
+                                </a>
+                                @include('jobs.partials.status-actions', ['job' => $job])
+                            </div>
 
                         @elseif ($existingApplication)
                             {{-- 2) a job seeker who ALREADY applied: warn them and DON'T offer the Apply button.

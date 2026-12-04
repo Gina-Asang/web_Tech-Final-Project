@@ -41,6 +41,16 @@ class Opportunity extends Model
         'closed' => 'Closed', // the employer stopped taking applications
     ];
 
+    // the status buttons an employer can press, and what each one is allowed to do.
+    //   'from' = the status the job must have NOW for the button to work
+    //   'to'   = the status it changes to
+    // anything else (e.g. closed -> draft) is refused by OpportunityController@updateStatus.
+    public const STATUS_ACTIONS = [
+        'publish' => ['from' => ['draft'],  'to' => 'active', 'label' => 'Publish'],
+        'close'   => ['from' => ['active'], 'to' => 'closed', 'label' => 'Close applications'],
+        'reopen'  => ['from' => ['closed'], 'to' => 'active', 'label' => 'Reopen'],
+    ];
+
     // columns we can fill in all at once (anything not listed here is protected)
     protected $fillable = [
         'user_id',          // the employer who posted it
@@ -183,6 +193,13 @@ class Opportunity extends Model
     public function closingSoon(): bool
     {
         return $this->isOpen() && $this->deadline->lte(now()->addDays(3)->endOfDay());
+    }
+
+    // the status buttons that make sense for this job right now, e.g. a draft only gets "publish"
+    public function availableActions(): array
+    {
+        // array_filter keeps only the actions whose 'from' list contains the job's current status
+        return array_filter(self::STATUS_ACTIONS, fn ($action) => in_array($this->status, $action['from'], true));
     }
 
     // true if this one job is still taking applications (same rule as scopeOpen above)

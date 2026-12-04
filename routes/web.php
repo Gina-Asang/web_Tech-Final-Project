@@ -162,6 +162,34 @@ Route::get('/services/{id}', [ServiceController::class, 'show'])
 // Public (no login needed): anyone can look for jobs. Only published, not-expired jobs are shown.
 Route::get('/jobs', [OpportunityController::class, 'index'])->name('jobs.index');
 
+// ---------------------------------------------------------------------------
+// EMPLOYER ONLY: post, edit, publish/close/reopen jobs
+// ---------------------------------------------------------------------------
+// middleware = checks that run BEFORE the controller:
+//   'auth'                  -> must be logged in (otherwise Laravel sends them to /login, then back here)
+//   'account.type:business' -> must be a business account (otherwise 403 Forbidden)
+// Inside the controller we ALSO check that the job belongs to them (authorizeOwner()).
+Route::middleware(['auth', 'account.type:business'])->group(function () {
+
+    // GET /jobs/create -> the empty form. Written BEFORE /jobs/{opportunity} (good habit; whereNumber also protects it)
+    Route::get('/jobs/create', [OpportunityController::class, 'create'])->name('jobs.create');
+
+    // POST /jobs -> save a new job (POST = create something new)
+    Route::post('/jobs', [OpportunityController::class, 'store'])->name('jobs.store');
+
+    // GET /jobs/3/edit -> the form, filled in
+    Route::get('/jobs/{opportunity}/edit', [OpportunityController::class, 'edit'])
+        ->whereNumber('opportunity')->name('jobs.edit');
+
+    // PUT /jobs/3 -> save the edited job (PUT = replace an existing thing; the form fakes it with @method('PUT'))
+    Route::put('/jobs/{opportunity}', [OpportunityController::class, 'update'])
+        ->whereNumber('opportunity')->name('jobs.update');
+
+    // PATCH /jobs/3/status -> Publish / Close / Reopen (PATCH = change only PART of it, here the status)
+    Route::patch('/jobs/{opportunity}/status', [OpportunityController::class, 'updateStatus'])
+        ->whereNumber('opportunity')->name('jobs.status');
+});
+
 // Job details page: GET /jobs/3 -> OpportunityController@show
 // Public too. {opportunity} + "Opportunity $opportunity" in the controller = route model binding
 // (Laravel loads job 3 for us, or shows 404). whereNumber() only accepts digits, so a later fixed
