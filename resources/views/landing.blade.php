@@ -82,11 +82,11 @@
 
         <!-- Hero Image -->
         <div class="hero-image">
-
-            <div class="image-placeholder">
-                Hero photo: skilled Ghanaian worker
-            </div>
-
+            <img
+                src="{{ asset('images/skillconnect-hero-braiding.png') }}"
+                alt="A Ghanaian hairstylist braiding a client's hair"
+                class="hero-photo"
+            >
         </div>
 
     </section>

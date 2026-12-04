@@ -188,21 +188,15 @@ a {
     align-items: center;
 }
 
-.image-placeholder {
-    background-color: #d7efeb;
-
+.hero-photo {
+    display: block;
     width: 100%;
     max-width: 500px;
     height: 260px;
-
     border-radius: 10px;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    color: #537e79;
-    font-size: 12px;
+    object-fit: cover;
+    object-position: center 42%;
+    box-shadow: 0 18px 42px rgba(2, 18, 35, .24);
 }
 
 
@@ -322,7 +316,7 @@ a {
         width: 100%;
     }
 
-    .image-placeholder {
+    .hero-photo {
         max-width: 100%;
     }
 
@@ -353,8 +347,8 @@ a {
         flex-wrap: wrap;
     }
 
-    .image-placeholder {
-        height: 200px;
+    .hero-photo {
+        height: 220px;
     }
 
     .categories-section {
