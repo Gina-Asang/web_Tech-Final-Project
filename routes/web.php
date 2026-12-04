@@ -213,6 +213,13 @@ Route::middleware(['auth', 'account.type:individual'])->group(function () {
     // POST /jobs/3/apply -> "Submit application": actually save it
     Route::post('/jobs/{opportunity}/apply', [ApplicationController::class, 'store'])
         ->whereNumber('opportunity')->name('applications.store');
+
+    // GET /my-applications -> the job seeker's own applications with their status timelines
+    Route::get('/my-applications', [ApplicationController::class, 'index'])->name('applications.index');
+
+    // PATCH /applications/5/withdraw -> the applicant takes their application back
+    Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])
+        ->whereNumber('application')->name('applications.withdraw');
 });
 
 // GET /applications/5/cv -> download a CV. Only 'auth' here, because BOTH the applicant and the employer

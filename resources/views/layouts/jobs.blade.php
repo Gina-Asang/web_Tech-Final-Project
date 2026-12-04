@@ -134,6 +134,19 @@
         /* lets a box inside a flex row shrink below its content's width, so long text wraps instead of overflowing */
         .min-w-0 { min-width: 0; }
 
+        /* ===== Status timeline (applications/partials/timeline.blade.php) ===== */
+        .sc-timeline .sc-dot { width: 14px; height: 14px; padding: 0; margin-top: .3rem; flex-shrink: 0; z-index: 1; }
+        /* the thin grey line joining the dots: drawn under every entry except the last one */
+        .sc-timeline li:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 6px;            /* the middle of the 14px dot */
+            top: 1.2rem;
+            bottom: 0;
+            width: 2px;
+            background: #e5e7eb;
+        }
+
         /* ===== Empty state ("nothing found") ===== */
         .sc-empty { border: 0; border-radius: var(--sc-radius); box-shadow: var(--sc-shadow); }
         .sc-empty-icon {

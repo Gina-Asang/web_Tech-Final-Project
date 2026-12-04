@@ -75,6 +75,23 @@ class Application extends Model
         return self::STATUSES[$this->status] ?? $this->status;
     }
 
+    // the Bootstrap colour class for each status badge ("text-bg-..." = coloured background with readable text)
+    public const STATUS_COLOURS = [
+        'submitted'    => 'text-bg-secondary',
+        'under_review' => 'text-bg-info',
+        'shortlisted'  => 'text-bg-primary',
+        'interview'    => 'text-bg-warning',
+        'hired'        => 'text-bg-success',
+        'rejected'     => 'text-bg-danger',
+        'withdrawn'    => 'text-bg-dark',
+    ];
+
+    // the colour class for this application's badge
+    public function statusColour(): string
+    {
+        return self::STATUS_COLOURS[$this->status] ?? 'text-bg-secondary';
+    }
+
     // true if the employer is allowed to move this application to $newStatus
     public function employerCanChangeTo(string $newStatus): bool
     {

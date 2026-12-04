@@ -33,6 +33,12 @@ class ApplicationStatusHistory extends Model
         return $this->belongsTo(User::class, 'changed_by'); // the column is called changed_by, not user_id
     }
 
+    // the colour of the dot on the timeline, reusing Application's badge colours
+    public function colour(): string
+    {
+        return Application::STATUS_COLOURS[$this->new_status] ?? 'text-bg-secondary';
+    }
+
     // the new status as nice text, reusing the labels from Application
     public function newStatusLabel(): string
     {

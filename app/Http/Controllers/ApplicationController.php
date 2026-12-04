@@ -7,7 +7,6 @@ use App\Models\Opportunity; // the job model
 use Illuminate\Database\UniqueConstraintViolationException; // the error MySQL gives when the "one application per job" rule is broken
 use Illuminate\Http\Request; // holds what the browser sent
 use Illuminate\Support\Facades\DB; // for "all or nothing" transactions
-use Illuminate\Support\Facades\Route; // to check whether a route exists yet (Route::has)
 use Illuminate\Support\Facades\Storage; // for saving, moving and deleting the CV files
 use Illuminate\Support\Str; // for Str::uuid() (random, safe file names)
 use Throwable; // the parent of every PHP error, so catch (Throwable $e) catches anything
@@ -168,10 +167,51 @@ class ApplicationController extends Controller
         // done: forget the draft (Post/Redirect/Get, so refreshing can't send it twice)
         $request->session()->forget($this->draftKey($opportunity));
 
-        // go to My Applications if that page exists, otherwise to the job page (which now shows "you applied")
-        $target = Route::has('applications.index') ? route('applications.index') : route('jobs.show', $opportunity);
+        // go to My Applications, where the new application appears at the top with status "Submitted"
+        return redirect()->route('applications.index')
+            ->with('success', 'Your application for "' . $opportunity->title . '" has been sent!');
+    }
 
-        return redirect($target)->with('success', 'Your application for "' . $opportunity->title . '" has been sent!');
+    // =====================================================================
+    // MY APPLICATIONS   GET /my-applications
+    // =====================================================================
+    public function index(Request $request)
+    {
+        // ONLY this user's applications (where user_id = them), newest first.
+        // with(...) loads the job, its employer + company, and the timeline for ALL applications in a few
+        // queries in total (not a few per application - the "N+1 problem").
+        // employer_notes is a column on the row, but this page never prints it (and $hidden keeps it out of JSON).
+        $applications = Application::where('user_id', $request->user()->id)
+            ->with(['opportunity.employer.businessProfile', 'statusHistory'])
+            ->latest()
+            ->get();
+
+        return view('applications.index', [
+            'applications' => $applications,
+            // small numbers for the top of the page
+            'activeCount' => $applications->filter(fn ($a) => $a->canBeWithdrawn())->count(), // still in progress
+        ]);
+    }
+
+    // =====================================================================
+    // WITHDRAW   PATCH /applications/{application}/withdraw
+    // =====================================================================
+    public function withdraw(Request $request, Application $application)
+    {
+        // only the person who applied may withdraw it (403 for anyone else, even if they edit the HTML)
+        if ((int) $application->user_id !== (int) $request->user()->id) {
+            abort(403, 'You can only withdraw your own applications.');
+        }
+
+        // no withdrawing after a final decision (hired / rejected) or twice
+        if (! $application->canBeWithdrawn()) {
+            return back()->with('error', 'This application can no longer be withdrawn.');
+        }
+
+        // saves the status AND a timeline line, together (see Application::changeStatus)
+        $application->changeStatus('withdrawn', $request->user());
+
+        return back()->with('success', 'You withdrew your application for "' . $application->opportunity->title . '".');
     }
 
     // =====================================================================
