@@ -225,6 +225,17 @@ class Opportunity extends Model
         return self::STATUSES[$this->status] ?? ucfirst($this->status); // fall back to the raw word
     }
 
+    // which tab this job belongs to on the employer dashboard: draft, open, closed or expired.
+    // "expired" isn't saved in the database; it's an active job whose deadline has passed.
+    public function dashboardGroup(): string
+    {
+        if ($this->status === 'active') {
+            return $this->isExpired() ? 'expired' : 'open';
+        }
+
+        return $this->status; // 'draft' or 'closed'
+    }
+
     // nice labels for the page, e.g. "full_time" -> "Full-time"
     public function typeLabel(): string
     {

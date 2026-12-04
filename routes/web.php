@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController; // the controller for se
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\EmployerDashboardController; // the employer dashboard (Person 3)
 use App\Http\Controllers\IndividualProfileController;
 use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
 use App\Http\Controllers\ServiceController;
@@ -188,6 +189,9 @@ Route::middleware(['auth', 'account.type:business'])->group(function () {
     // PATCH /jobs/3/status -> Publish / Close / Reopen (PATCH = change only PART of it, here the status)
     Route::patch('/jobs/{opportunity}/status', [OpportunityController::class, 'updateStatus'])
         ->whereNumber('opportunity')->name('jobs.status');
+
+    // GET /employer/dashboard -> the employer's own jobs with application counts
+    Route::get('/employer/dashboard', [EmployerDashboardController::class, 'index'])->name('employer.dashboard');
 });
 
 // Job details page: GET /jobs/3 -> OpportunityController@show
