@@ -32,7 +32,7 @@ class LoginController extends Controller
             $request->session()->regenerate();
 
             // Redirect after successful login
-            return redirect()->intended('/')
+            return redirect()->intended(route('profile.show'))
                 ->with('success', 'You have logged in successfully!');
         }
 

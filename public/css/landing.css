@@ -8,6 +8,11 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 20px;
+}
+
 body {
     font-family: Arial, Helvetica, sans-serif;
     background-color: #f8f8f6;
@@ -153,8 +158,6 @@ a {
 .hero-actions {
     display: flex;
     gap: 12px;
-
-    margin-bottom: 20px;
 }
 
 .primary-btn {
@@ -179,50 +182,6 @@ a {
 
 
 /* =========================
-   SEARCH BAR
-========================= */
-
-.search-bar {
-    background-color: white;
-    border-radius: 7px;
-
-    display: flex;
-    align-items: center;
-
-    padding: 5px;
-    max-width: 600px;
-}
-
-.search-bar input {
-    flex: 1;
-
-    border: none;
-    outline: none;
-
-    padding: 12px;
-    font-size: 12px;
-
-    min-width: 0;
-}
-
-.search-bar input:first-child {
-    border-right: 1px solid #dddddd;
-}
-
-.search-bar button {
-    background-color: #13a896;
-    color: white;
-
-    border: none;
-    border-radius: 5px;
-
-    padding: 11px 18px;
-
-    cursor: pointer;
-}
-
-
-/* =========================
    HERO IMAGE
 ========================= */
 
@@ -234,21 +193,15 @@ a {
     align-items: center;
 }
 
-.image-placeholder {
-    background-color: #d7efeb;
-
+.hero-photo {
+    display: block;
     width: 100%;
     max-width: 500px;
     height: 260px;
-
     border-radius: 10px;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    color: #537e79;
-    font-size: 12px;
+    object-fit: cover;
+    object-position: center 42%;
+    box-shadow: 0 18px 42px rgba(2, 18, 35, .24);
 }
 
 
@@ -368,7 +321,7 @@ a {
         width: 100%;
     }
 
-    .image-placeholder {
+    .hero-photo {
         max-width: 100%;
     }
 
@@ -399,22 +352,8 @@ a {
         flex-wrap: wrap;
     }
 
-    .search-bar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .search-bar input:first-child {
-        border-right: none;
-        border-bottom: 1px solid #dddddd;
-    }
-
-    .search-bar button {
-        width: 100%;
-    }
-
-    .image-placeholder {
-        height: 200px;
+    .hero-photo {
+        height: 220px;
     }
 
     .categories-section {
@@ -1079,4 +1018,11 @@ a {
     font-size: 12px !important;
     cursor: pointer;
     box-shadow: none !important;
+}
+
+.footer-note {
+    margin: 14px 0 0;
+    color: #a8b5c8;
+    font-size: 11px;
+    line-height: 1.5;
 }

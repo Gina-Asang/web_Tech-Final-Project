@@ -1,15 +1,17 @@
 <?php
 
-use App\Http\Controllers\Auth\ForgotPasswordController; // the controller for service pages
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\ApplicantController; // employers managing applicants (Person 3)
 use App\Http\Controllers\ApplicationController; // applying for jobs + CV downloads (Person 3)
+use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\EmployerDashboardController; // the employer dashboard (Person 3)
 use App\Http\Controllers\IndividualProfileController;
 use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
-use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ServiceController; // the controller for service pages
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -43,12 +45,13 @@ Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showRese
 Route::post('/reset-password', [ResetPasswordController::class, 'resetPassword'])
     ->name('password.update');
 
-// Individual Profile Routes
+// Profile display route for both account types
+Route::get('/profile', [ProfileController::class, 'show'])
+    ->middleware('auth')
+    ->name('profile.show');
 
+// Individual profile editing routes
 Route::middleware(['auth', 'account.type:individual'])->group(function () {
-    Route::get('/profile', [IndividualProfileController::class, 'show'])
-        ->name('profile.show');
-
     Route::get('/profile/edit', [IndividualProfileController::class, 'edit'])
         ->name('profile.edit');
 
@@ -56,10 +59,21 @@ Route::middleware(['auth', 'account.type:individual'])->group(function () {
         ->name('profile.update');
 });
 
+// Business profile editing routes
+Route::middleware(['auth', 'account.type:business'])->group(function () {
+    Route::get('/business-profile/edit', [BusinessProfileController::class, 'edit'])
+        ->name('business-profile.edit');
+
+    Route::put('/business-profile', [BusinessProfileController::class, 'update'])
+        ->name('business-profile.update');
+});
 // Browse Services page
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 
 // ---------------------------------------------------------------------------
+Route::middleware(['auth', 'account.type:business'])->group(function () {
+    // Service creation and management require a signed-in business account.
+
 // CREATE SERVICE (two routes that work as a pair)
 // ---------------------------------------------------------------------------
 // How a request reaches the controller:
@@ -147,6 +161,8 @@ Route::patch('/services/{service}/status', [ServiceController::class, 'updateSta
 Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
     ->whereNumber('service')
     ->name('services.destroy');
+
+});
 
 // Service details page
 // ROUTE ORDER: this GET /services/{id} placeholder route stays LAST among the /services/... GET routes,

@@ -5,7 +5,6 @@ namespace App\Http\Controllers; // this file lives in the App\Http\Controllers f
 use App\Models\Category; // the Category model
 use App\Models\Service; // the Service model
 use App\Models\ServiceImage; // the ServiceImage model (one row per photo; used when removing photos and deleting services)
-use App\Models\User; // the User model (used by the temporary "who is posting?" helper)
 use Illuminate\Http\Request; // holds what the user sent (e.g. filters in the URL)
 use Illuminate\Support\Facades\Auth; // Laravel's login system (Auth::id() = the logged-in user's id)
 use Illuminate\Support\Facades\DB; // Laravel's database helper; we use DB::transaction() for "all or nothing" saving
@@ -127,7 +126,7 @@ class ServiceController extends Controller
         $service = Service::with(['provider', 'category', 'images'])
             ->findOrFail($id);
 
-        // Is the person looking at this page the owner? (same temporary helper as the create form)
+        // Is the signed-in account the owner of this service?
         // Used below AND sent to the page, which shows the "Edit service" button only to the owner.
         $isOwner = $this->isOwner($service);
 
@@ -401,7 +400,7 @@ class ServiceController extends Controller
     // "control panel" where they can also see their hidden drafts and paused services and manage them.
     public function myServices()
     {
-        // Who is looking? The SAME temporary helper the create form uses (TODO: Auth::id() after login is merged).
+        // This uses only the authenticated account id; route middleware keeps guests out of this page.
         // We never read the user id from the URL or a form field - then anyone could type another id and
         // see someone else's list. The server decides whose list to show.
         $userId = $this->currentUserIdForNow();
@@ -947,8 +946,7 @@ class ServiceController extends Controller
     // Used by authorizeOwner() below AND by show() (to decide whether to show the "Edit" button).
     private function isOwner(Service $service): bool
     {
-        // the current user's id from the SAME temporary helper the create form uses
-        // (TODO in currentUserIdForNow(): becomes Auth::id() once login is merged)
+        // Compare against the authenticated account id; guests cannot claim service ownership.
         $currentUserId = $this->currentUserIdForNow();
 
         // Owner = there IS a current user AND their id equals the service's user_id.
@@ -995,18 +993,9 @@ class ServiceController extends Controller
         }
     }
 
-    // TEMPORARY HELPER - who is creating this service?
-    // TODO: replace with Auth::id() when login is merged.
-    //
-    // Login is being built by a teammate, so for now nobody is logged in. This helper:
-    //   1. returns the logged-in user's id if someone IS logged in (Auth::id()), otherwise
-    //   2. returns the id of the FIRST user in the users table (lowest id), so we can still test saving.
-    // The ?? operator means "use the left side, but if it is null, use the right side instead".
-    // value('id') runs the query and returns just the id number (or null if the table is empty).
-    // Return type ?int = "an integer, or null".
-    // It is private because only this controller should use it.
+    // Return the authenticated user's id; guests use only the public browse and details pages.
     private function currentUserIdForNow(): ?int
     {
-        return Auth::id() ?? User::orderBy('id')->value('id');
+        return Auth::id();
     }
 }

@@ -242,12 +242,12 @@
                         <option value="">Select account type</option>
 
                         <option value="individual"
-                            {{ old('account_type') == 'individual' ? 'selected' : '' }}>
+                            {{ old('account_type', request('account_type')) == 'individual' ? 'selected' : '' }}>
                             Individual
                         </option>
 
                         <option value="business"
-                            {{ old('account_type') == 'business' ? 'selected' : '' }}>
+                            {{ old('account_type', request('account_type')) == 'business' ? 'selected' : '' }}>
                             Business
                         </option>
                     </select>
