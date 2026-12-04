@@ -77,17 +77,6 @@
                 <a href="#" class="secondary-btn">Find Opportunities</a>
             </div>
 
-            <!-- Search Bar -->
-            <form class="search-bar" action="{{ route('services.index') }}" method="GET">
-
-                <input type="text" name="search" placeholder="Skill, service or keyword">
-
-                <input type="text" name="location" placeholder="Location (e.g. Kumasi)">
-
-                <button type="submit">Search</button>
-
-            </form>
-
         </div>
 
 

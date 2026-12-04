@@ -153,8 +153,6 @@ a {
 .hero-actions {
     display: flex;
     gap: 12px;
-
-    margin-bottom: 20px;
 }
 
 .primary-btn {
@@ -175,50 +173,6 @@ a {
     border-radius: 5px;
 
     font-size: 13px;
-}
-
-
-/* =========================
-   SEARCH BAR
-========================= */
-
-.search-bar {
-    background-color: white;
-    border-radius: 7px;
-
-    display: flex;
-    align-items: center;
-
-    padding: 5px;
-    max-width: 600px;
-}
-
-.search-bar input {
-    flex: 1;
-
-    border: none;
-    outline: none;
-
-    padding: 12px;
-    font-size: 12px;
-
-    min-width: 0;
-}
-
-.search-bar input:first-child {
-    border-right: 1px solid #dddddd;
-}
-
-.search-bar button {
-    background-color: #13a896;
-    color: white;
-
-    border: none;
-    border-radius: 5px;
-
-    padding: 11px 18px;
-
-    cursor: pointer;
 }
 
 
@@ -397,20 +351,6 @@ a {
 
     .hero-actions {
         flex-wrap: wrap;
-    }
-
-    .search-bar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .search-bar input:first-child {
-        border-right: none;
-        border-bottom: 1px solid #dddddd;
-    }
-
-    .search-bar button {
-        width: 100%;
     }
 
     .image-placeholder {
