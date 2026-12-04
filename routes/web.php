@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController; // the controller for se
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\ApplicationController; // applying for jobs + CV downloads (Person 3)
 use App\Http\Controllers\EmployerDashboardController; // the employer dashboard (Person 3)
 use App\Http\Controllers\IndividualProfileController;
 use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
@@ -193,6 +194,33 @@ Route::middleware(['auth', 'account.type:business'])->group(function () {
     // GET /employer/dashboard -> the employer's own jobs with application counts
     Route::get('/employer/dashboard', [EmployerDashboardController::class, 'index'])->name('employer.dashboard');
 });
+
+// ---------------------------------------------------------------------------
+// JOB SEEKERS ONLY: apply for a job (3 steps: form -> review -> submit)
+// ---------------------------------------------------------------------------
+// 'auth' -> a visitor is sent to /login first, and Laravel brings them back here afterwards
+// 'account.type:individual' -> business accounts get 403 (they post jobs, they don't apply)
+Route::middleware(['auth', 'account.type:individual'])->group(function () {
+
+    // GET /jobs/3/apply -> the form (CV upload + cover letter)
+    Route::get('/jobs/{opportunity}/apply', [ApplicationController::class, 'create'])
+        ->whereNumber('opportunity')->name('applications.create');
+
+    // POST /jobs/3/apply/review -> check the form, keep the CV temporarily, show the review page
+    Route::post('/jobs/{opportunity}/apply/review', [ApplicationController::class, 'review'])
+        ->whereNumber('opportunity')->name('applications.review');
+
+    // POST /jobs/3/apply -> "Submit application": actually save it
+    Route::post('/jobs/{opportunity}/apply', [ApplicationController::class, 'store'])
+        ->whereNumber('opportunity')->name('applications.store');
+});
+
+// GET /applications/5/cv -> download a CV. Only 'auth' here, because BOTH the applicant and the employer
+// may download it; the controller checks it is one of those two (403 for anyone else).
+Route::get('/applications/{application}/cv', [ApplicationController::class, 'downloadCv'])
+    ->middleware('auth')
+    ->whereNumber('application')
+    ->name('applications.cv');
 
 // Job details page: GET /jobs/3 -> OpportunityController@show
 // Public too. {opportunity} + "Opportunity $opportunity" in the controller = route model binding

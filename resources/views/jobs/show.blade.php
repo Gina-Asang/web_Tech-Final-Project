@@ -150,21 +150,18 @@
                         @else
                             {{-- 5) a job seeker who hasn't applied yet, OR a visitor who isn't logged in --}}
                             <h2><i class="bi bi-send me-1"></i> Interested?</h2>
-                            <p class="small text-muted mb-3">{{ $job->deadlineText() }}. You'll need your CV ready as a PDF or Word file.</p>
+                            <p class="small text-muted mb-3">{{ $job->deadlineText() }}. You'll need your CV ready as a PDF file.</p>
 
-                            @if (Route::has('applications.create'))
-                                {{-- the Apply page is protected by "auth": if a visitor isn't logged in, Laravel sends them
-                                     to the login page first and brings them back here afterwards ("intended" redirect) --}}
-                                <a href="{{ route('applications.create', $job) }}" class="btn btn-teal w-100 btn-lg">
+                            {{-- BOTH buttons go to the Apply page. That page is protected by "auth": if a visitor isn't
+                                 logged in, Laravel sends them to the login page first and then brings them straight back
+                                 to the Apply page afterwards (an "intended" redirect). Only the wording differs. --}}
+                            <a href="{{ route('applications.create', $job) }}" class="btn btn-teal w-100 btn-lg">
+                                @if ($user)
                                     Apply now <i class="bi bi-arrow-right ms-1"></i>
-                                </a>
-                            @elseif (! $user)
-                                {{-- until the Apply page is built: visitors are just asked to log in --}}
-                                <a href="{{ route('login') }}" class="btn btn-teal w-100 btn-lg">Log in to apply</a>
-                            @else
-                                {{-- until the Apply page is built: logged-in job seekers see a disabled button --}}
-                                <button type="button" class="btn btn-teal w-100 btn-lg" disabled>Apply (coming soon)</button>
-                            @endif
+                                @else
+                                    Log in to apply
+                                @endif
+                            </a>
 
                             @guest
                                 <p class="small text-muted text-center mt-3 mb-0">
