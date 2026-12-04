@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\IndividualProfileController;
+use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
 use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -150,3 +151,13 @@ Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
 Route::get('/services/{id}', [ServiceController::class, 'show'])
     ->whereNumber('id')
     ->name('services.show');
+
+// ===========================================================================
+// JOBS & EMPLOYER MANAGEMENT (Person 3)
+// ===========================================================================
+// In the code a job is called an "Opportunity", because Laravel already uses the word "Job"
+// for background tasks. The web addresses still say /jobs, because that is what users expect.
+
+// Browse Jobs page: GET /jobs -> OpportunityController@index
+// Public (no login needed): anyone can look for jobs. Only published, not-expired jobs are shown.
+Route::get('/jobs', [OpportunityController::class, 'index'])->name('jobs.index');

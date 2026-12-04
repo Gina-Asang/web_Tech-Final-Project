@@ -89,6 +89,102 @@ class Opportunity extends Model
               ->whereDate('deadline', '>=', now()->toDateString()); // today counts as still open
     }
 
+    // the choices for the "Closing within" filter: number of days => label
+    public const CLOSING_WITHIN = [
+        7  => 'Next 7 days',
+        14 => 'Next 14 days',
+        30 => 'Next 30 days',
+    ];
+
+    // the choices for "Sort by"
+    public const SORTS = [
+        'newest'   => 'Newest first',
+        'deadline' => 'Closing soonest',
+        'pay_high' => 'Highest pay',
+    ];
+
+    // Opportunity::filter([...]) -> applies the search filters from the URL.
+    // used by BOTH the web page and the API, so the two can never give different results.
+    // any value that isn't one of our allowed choices is simply ignored (never trust the URL).
+    public function scopeFilter(Builder $query, array $filters): void
+    {
+        // keyword: matches the title, description, skills, or the company's name
+        if (! empty($filters['search'])) {
+            $search = trim($filters['search']); // the words the user typed, without extra spaces
+            $query->where(function ($q) use ($search) { // brackets so the "or"s only apply inside here
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('required_skills', 'like', "%{$search}%")
+                  // whereHas = "where the linked row matches": employer -> their business profile -> company name
+                  ->orWhereHas('employer.businessProfile', fn ($b) => $b->where('organisation_name', 'like', "%{$search}%"));
+            });
+        }
+
+        // job type, e.g. "internship" (only if it is one of TYPES)
+        if (array_key_exists($filters['opportunity_type'] ?? '', self::TYPES)) {
+            $query->where('opportunity_type', $filters['opportunity_type']);
+        }
+
+        // work arrangement, e.g. "remote" (only if it is one of ARRANGEMENTS)
+        if (array_key_exists($filters['work_arrangement'] ?? '', self::ARRANGEMENTS)) {
+            $query->where('work_arrangement', $filters['work_arrangement']);
+        }
+
+        // location: "Accra" also matches "Airport City, Accra"
+        if (! empty($filters['location'])) {
+            $query->where('location', 'like', '%' . trim($filters['location']) . '%');
+        }
+
+        // closing within N days: the deadline is between today and today + N
+        // (the open() scope already removes jobs whose deadline has passed)
+        $days = (int) ($filters['closing_within'] ?? 0); // (int) turns "7" into 7, and rubbish into 0
+        if (array_key_exists($days, self::CLOSING_WITHIN)) {
+            $query->whereDate('deadline', '<=', now()->addDays($days)->toDateString());
+        }
+    }
+
+    // Opportunity::sortBy('deadline') -> puts the results in order
+    public function scopeSortBy(Builder $query, ?string $sort): void
+    {
+        if ($sort === 'deadline') {
+            $query->orderBy('deadline')->latest(); // soonest deadline first; same day -> newest first
+        } elseif ($sort === 'pay_high') {
+            // jobs with no pay go last; the rest by their best pay (max, or min if no max given)
+            $query->orderByRaw('COALESCE(compensation_max, compensation_min) IS NULL')
+                  ->orderByRaw('COALESCE(compensation_max, compensation_min) DESC');
+            // COALESCE(a, b) = "use a, but if a is empty use b"
+        } else {
+            $query->latest(); // newest first (the default)
+        }
+    }
+
+    // the company name to show on the page: the business profile's name,
+    // or the employer's own name if they haven't filled in a profile yet
+    public function companyName(): string
+    {
+        return $this->employer?->businessProfile?->organisation_name ?? $this->employer?->name ?? 'Unknown employer';
+    }
+
+    // friendly deadline text: "Closes today", "Closes tomorrow", "Closes in 5 days" or "Closed on 3 Dec 2026"
+    public function deadlineText(): string
+    {
+        // whole days from today to the deadline (negative if it has passed). false = keep the minus sign
+        $days = (int) now()->startOfDay()->diffInDays($this->deadline->copy()->startOfDay(), false);
+
+        return match (true) {
+            $days < 0   => 'Closed on ' . $this->deadline->format('j M Y'),
+            $days === 0 => 'Closes today',
+            $days === 1 => 'Closes tomorrow',
+            default     => 'Closes in ' . $days . ' days',
+        };
+    }
+
+    // true if the deadline is within the next 3 days (the card shows it in orange as a warning)
+    public function closingSoon(): bool
+    {
+        return $this->isOpen() && $this->deadline->lte(now()->addDays(3)->endOfDay());
+    }
+
     // true if this one job is still taking applications (same rule as scopeOpen above)
     public function isOpen(): bool
     {
