@@ -161,3 +161,12 @@ Route::get('/services/{id}', [ServiceController::class, 'show'])
 // Browse Jobs page: GET /jobs -> OpportunityController@index
 // Public (no login needed): anyone can look for jobs. Only published, not-expired jobs are shown.
 Route::get('/jobs', [OpportunityController::class, 'index'])->name('jobs.index');
+
+// Job details page: GET /jobs/3 -> OpportunityController@show
+// Public too. {opportunity} + "Opportunity $opportunity" in the controller = route model binding
+// (Laravel loads job 3 for us, or shows 404). whereNumber() only accepts digits, so a later fixed
+// address like /jobs/create can never be mistaken for a job id.
+// Drafts are only shown to their owner (checked inside the controller).
+Route::get('/jobs/{opportunity}', [OpportunityController::class, 'show'])
+    ->whereNumber('opportunity')
+    ->name('jobs.show');

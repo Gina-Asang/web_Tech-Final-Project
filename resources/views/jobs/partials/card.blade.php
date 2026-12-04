@@ -44,8 +44,8 @@
                 <time datetime="{{ $job->deadline->toDateString() }}" class="text-muted fw-normal">({{ $job->deadline->format('j M Y') }})</time>
             </p>
 
-            {{-- link to the job details page (built in the next step) --}}
-            <a href="{{ url('/jobs/' . $job->id) }}" class="btn btn-teal w-100">
+            {{-- link to the job details page. route('jobs.show', $job) builds /jobs/{id} from the route's name --}}
+            <a href="{{ route('jobs.show', $job) }}" class="btn btn-teal w-100">
                 View job <i class="bi bi-arrow-right ms-1"></i>
             </a>
         </div>

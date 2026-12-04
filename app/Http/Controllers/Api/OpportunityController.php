@@ -36,7 +36,7 @@ class OpportunityController extends Controller
                 'location' => $job->location,
                 'compensation' => $job->formattedCompensation(),
                 'deadline' => $job->deadline->toDateString(), // e.g. "2026-12-31"
-                'url' => url('/jobs/' . $job->id),            // link to the job details page
+                'url' => route('jobs.show', $job),            // link to the job details page, e.g. /jobs/3
             ]),
 
             // the results area already built with the SAME Blade template as the page,
