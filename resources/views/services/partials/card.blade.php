@@ -1,0 +1,83 @@
+{{-- One service card (used on Browse Services and in "Related services" on the details page).
+     Needs: $service (with provider and category loaded). Optional: $index for the staggered animation. --}}
+@php
+    // provider initials, e.g. "Akosua Mensah" -> "AM"
+    $initials = collect(explode(' ', $service->provider->name))
+        ->filter()
+        ->take(2)
+        ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
+        ->join('');
+
+    // The cover image = the FIRST image of this service.
+    // $service->images is the hasMany relationship from app/Models/Service.php, which is sorted by
+    // sort_order, and store() gives the first uploaded file sort_order 0 - so first() is always the cover.
+    // The controllers load 'images' with with(...), so this does NOT run a new database query per card.
+    // If the service has no images, first() returns null and we fall back to the category icon below.
+    $cover = $service->images->first();
+@endphp
+
+<div class="col">
+    {{-- --i sets the animation delay so cards appear one after another --}}
+    <div class="card sc-card h-100" style="--i: {{ $index ?? 0 }}">
+
+        @if ($cover)
+            {{-- COVER PHOTO: the service has at least one image.
+                 sc-card-banner keeps the same 120px height as the icon banner, so cards with and without
+                 photos line up. sc-card-cover (in layouts/services.blade.php) makes the photo fill the box.
+                 $cover->url() (app/Models/ServiceImage.php) turns the saved path "services/<uuid>.png" into
+                 the web address /storage/services/<uuid>.png - that address only works after storage:link.
+                 alt = the title, so screen readers can describe the picture.
+                 loading="lazy" = the browser only downloads the photo when the card scrolls into view. --}}
+            <div class="sc-card-banner sc-card-cover">
+                <img src="{{ $cover->url() }}" alt="{{ $service->title }}" loading="lazy">
+            </div>
+        @else
+            {{-- NO PHOTOS: coloured top banner with the category icon (the original placeholder) --}}
+            <div class="sc-card-banner {{ $service->category->type === 'formal' ? 'formal' : 'informal' }}">
+                <i class="bi {{ $service->category->icon() }}"></i>
+            </div>
+        @endif
+
+        <div class="card-body d-flex flex-column p-4">
+
+            {{-- category badge --}}
+            <span class="badge sc-badge align-self-start mb-2">{{ $service->category->name }}</span>
+
+            {{-- title --}}
+            <h3 class="h6 fw-bold text-navy mb-3">{{ $service->title }}</h3>
+
+            {{-- provider with initials avatar --}}
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="sc-avatar">{{ $initials }}</span>
+                <span class="small fw-medium">{{ $service->provider->name }}</span>
+            </div>
+
+            {{-- location --}}
+            <p class="small text-muted mb-3">
+                <i class="bi bi-geo-alt-fill text-teal me-1"></i>{{ $service->location }}
+            </p>
+
+            {{-- price, shown differently for each price type --}}
+            <p class="sc-price mt-auto mb-3">
+                @switch($service->price_type)
+                    @case('negotiable')
+                        Negotiable
+                        @break
+                    @case('starting_from')
+                        <span class="small fw-normal text-muted">From</span> GH₵{{ number_format($service->price, 2) }}
+                        @break
+                    @case('hourly')
+                        GH₵{{ number_format($service->price, 2) }} <span class="small fw-normal text-muted">/ hour</span>
+                        @break
+                    @default
+                        GH₵{{ number_format($service->price, 2) }} {{-- fixed price --}}
+                @endswitch
+            </p>
+
+            {{-- details button: opens this service's details page --}}
+            <a href="{{ route('services.show', $service->id) }}" class="btn btn-teal w-100">
+                View details <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</div>
