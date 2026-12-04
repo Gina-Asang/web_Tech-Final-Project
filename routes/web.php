@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\IndividualProfileController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController; // the controller for service pages
 use Illuminate\Support\Facades\Route;
 
@@ -39,12 +40,13 @@ Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showRese
 Route::post('/reset-password', [ResetPasswordController::class, 'resetPassword'])
     ->name('password.update');
 
-// Individual Profile Routes
+// Profile display route for both account types
+Route::get('/profile', [ProfileController::class, 'show'])
+    ->middleware('auth')
+    ->name('profile.show');
 
+// Individual profile editing routes
 Route::middleware(['auth', 'account.type:individual'])->group(function () {
-    Route::get('/profile', [IndividualProfileController::class, 'show'])
-        ->name('profile.show');
-
     Route::get('/profile/edit', [IndividualProfileController::class, 'edit'])
         ->name('profile.edit');
 
