@@ -1124,7 +1124,7 @@ class ServiceController extends Controller
         // (int) makes sure we compare number with number (some database drivers return ids as text, e.g. "3"),
         // and === is a strict comparison so there are no surprising PHP type conversions.
         return $user !== null
-            && $user->offersServices()
+            && $user->account_type === 'individual'
             && $currentUserId !== null
             && (int) $service->user_id === $currentUserId;
     }

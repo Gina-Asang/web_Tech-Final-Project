@@ -116,19 +116,6 @@
                                     @error('address')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                                 </div>
                             @endif
-                            @unless (auth()->user()->offersServices())
-                                <div class="col-12">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" value="1"
-                                               id="offers_services" name="offers_services"
-                                               @checked(old('offers_services'))>
-                                        <label class="form-check-label fw-semibold" for="offers_services">
-                                            I want to offer services
-                                        </label>
-                                        <div class="form-text">Turns on your provider workspace so you can list services.</div>
-                                    </div>
-                                </div>
-                            @endunless
                             <div class="col-12">
                                 <label for="headline" class="form-label fw-semibold">
                                     {{ auth()->user()->offersServices() ? 'Professional title' : 'Current occupation' }}

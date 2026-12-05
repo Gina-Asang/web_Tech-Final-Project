@@ -166,8 +166,8 @@ Route::get('/providers/{provider}', [ProviderProfileController::class, 'show'])
     ->name('providers.show');
 
 // ---------------------------------------------------------------------------
-Route::middleware(['auth', 'account.type:individual', 'offers.services'])->group(function () {
-    // Creating and managing services requires an individual with provider capability.
+Route::middleware(['auth', 'account.type:individual'])->group(function () {
+    // Every individual account can create and manage its own services.
 
 // CREATE SERVICE (two routes that work as a pair)
 // ---------------------------------------------------------------------------
