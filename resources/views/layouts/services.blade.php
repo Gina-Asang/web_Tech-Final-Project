@@ -364,12 +364,16 @@
                              route('services.create') = /services/create, which shows the new-service form.
                              rounded-pill = fully rounded ends; px-3 = side padding; my-2 on phones adds space above/below
                              and my-lg-0 removes it on big screens where the items sit in one row. --}}
+                        {{-- Only business accounts may create services (routes/web.php: account.type:business, others get 403),
+                             so individual accounts do not see this button. --}}
+                        @if (auth()->user()->account_type === 'business')
                         <li class="nav-item">
                             <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('services.create') }}">
                                 {{-- bi-plus-lg = a "+" icon --}}
                                 <i class="bi bi-plus-lg me-1"></i> Post a service
                             </a>
                         </li>
+                        @endif
 
                         {{-- ----- USER DROPDOWN (opens when the user clicks their name) -----
                              The variable $accountActive is calculated in the PHP block at the top of this navbar. --}}
@@ -425,6 +429,8 @@
 
                                 {{-- 3. My services: ALL of this user's own services (draft, active, paused).
                                      Route my-services.index = /my-services, handled by ServiceController@myServices. --}}
+                                {{-- Only business accounts have a My services page (individual accounts would get 403), so hide it from them. --}}
+                                @if (auth()->user()->account_type === 'business')
                                 <li>
                                     <a class="dropdown-item {{ request()->routeIs('my-services.*') ? 'active' : '' }}"
                                        href="{{ route('my-services.index') }}"
@@ -432,6 +438,7 @@
                                         <i class="bi bi-briefcase me-2" aria-hidden="true"></i> My services
                                     </a>
                                 </li>
+                                @endif
 
                                 {{-- A thin line separating the page links from the sign-out action.
                                      role="separator" is not needed: <hr> already means a separator to screen readers. --}}

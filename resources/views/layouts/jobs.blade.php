@@ -266,11 +266,15 @@
                     @auth
                         {{-- Post a service: the main action, so it stays in the bar as a teal pill button.
                              my-2 adds space above/below on phones; my-lg-0 removes it when the items sit in one row. --}}
+                        {{-- Only business accounts may create services (routes/web.php: account.type:business, others get 403),
+                             so individual accounts do not see this button. --}}
+                        @if (auth()->user()->account_type === 'business')
                         <li class="nav-item">
                             <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('services.create') }}">
                                 <i class="bi bi-plus-lg me-1"></i> Post a service
                             </a>
                         </li>
+                        @endif
 
                         {{-- ----- USER DROPDOWN (opens when the user clicks their name) -----
                              "dropdown" makes this item the positioning parent of the menu. Inside the collapsed phone
@@ -309,6 +313,8 @@
                                 </li>
 
                                 {{-- 3. My services (all of this user's own services) --}}
+                                {{-- Only business accounts have a My services page (individual accounts would get 403), so hide it from them. --}}
+                                @if (auth()->user()->account_type === 'business')
                                 <li>
                                     <a class="dropdown-item {{ request()->routeIs('my-services.*') ? 'active' : '' }}"
                                        href="{{ route('my-services.index') }}"
@@ -316,6 +322,7 @@
                                         <i class="bi bi-briefcase me-2" aria-hidden="true"></i> My services
                                     </a>
                                 </li>
+                                @endif
 
                                 {{-- thin line separating the page links from the sign-out action --}}
                                 <li><hr class="dropdown-divider"></li>
