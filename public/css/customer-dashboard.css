@@ -1,0 +1,264 @@
+:root {
+    --sc-navy: #0b2545;
+    --sc-navy-soft: #13315c;
+    --sc-teal: #0e7c74;
+    --sc-teal-light: #d7f0ec;
+    --sc-warm: #faf8f5;
+    --sc-border: #e8e9eb;
+    --sc-shadow: 0 4px 18px rgba(11, 37, 69, .07);
+}
+
+body {
+    min-height: 100vh;
+    background: var(--sc-warm);
+    color: #263445;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.text-navy { color: var(--sc-navy) !important; }
+.text-teal { color: var(--sc-teal) !important; }
+
+.customer-topbar {
+    min-height: 68px;
+    z-index: 1035;
+}
+
+.brand-mark {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--sc-teal);
+    color: #fff;
+}
+
+.topbar-icon {
+    width: 40px;
+    height: 40px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--sc-navy);
+}
+
+.account-menu {
+    border: 0;
+    padding: 3px;
+    background: transparent;
+}
+
+.account-menu::after { margin-left: .35rem; }
+
+.account-avatar,
+.profile-avatar {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--sc-teal-light);
+    color: var(--sc-teal);
+    font-weight: 700;
+}
+
+.account-avatar { width: 38px; height: 38px; }
+
+.customer-workspace {
+    display: flex;
+    min-height: calc(100vh - 68px);
+}
+
+.customer-sidebar {
+    --bs-offcanvas-width: 272px;
+    flex: 0 0 272px;
+    width: 272px;
+    border-right: 1px solid var(--sc-border);
+    background: #fff;
+    transition: flex-basis .18s ease, width .18s ease;
+}
+
+.customer-sidebar .offcanvas-body { overflow-y: auto; }
+
+.workspace-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nav-section-label {
+    padding: 8px 12px 3px;
+    color: #8993a0;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+}
+
+.workspace-link {
+    display: flex;
+    min-height: 43px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #495767;
+    font-size: .91rem;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.workspace-link > i { width: 18px; color: #718092; text-align: center; }
+.workspace-link:hover { background: #f3f6f7; color: var(--sc-navy); }
+.workspace-link.active { background: var(--sc-teal-light); color: var(--sc-teal); font-weight: 600; }
+.workspace-link.active > i { color: var(--sc-teal); }
+.workspace-link.is-disabled { color: #a4acb5; cursor: not-allowed; }
+.workspace-link.is-disabled > i { color: #a4acb5; }
+.workspace-link small { margin-left: auto; font-size: .66rem; }
+.workspace-link .notification-count { color: var(--sc-teal); font-weight: 700; }
+.logout-link { color: #a44444; }
+.logout-link > i { color: #a44444; }
+
+.customer-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 32px clamp(18px, 3vw, 42px);
+}
+
+.workspace-sidebar-toggle {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    flex: 0 0 auto;
+}
+
+.workspace-sidebar-toggle:hover,
+.workspace-sidebar-toggle:focus-visible {
+    text-decoration: none;
+    background: #f3f6f7;
+}
+
+.account-avatar-img {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+}
+
+.customer-content { max-width: 1320px; margin: 0 auto; }
+
+.surface-card {
+    border: 1px solid rgba(11, 37, 69, .04);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--sc-shadow);
+}
+
+.btn-teal {
+    border-color: var(--sc-teal);
+    background: var(--sc-teal);
+    color: #fff;
+}
+
+.btn-teal:hover,
+.btn-teal:focus {
+    border-color: #0a5f59;
+    background: #0a5f59;
+    color: #fff;
+}
+
+.btn-outline-teal {
+    border-color: var(--sc-teal);
+    color: var(--sc-teal);
+}
+
+.btn-outline-teal:hover {
+    background: var(--sc-teal);
+    color: #fff;
+}
+
+.stat-value { color: var(--sc-navy); font-size: 1.8rem; font-weight: 700; }
+.stat-icon {
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--sc-teal-light);
+    color: var(--sc-teal);
+}
+
+.progress { background: #e9efee; }
+.progress-bar { background: var(--sc-teal); }
+
+.profile-avatar { width: 112px; height: 112px; font-size: 2rem; }
+.profile-avatar-img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; }
+.profile-avatar-small { width: 34px; height: 34px; font-size: .9rem; }
+
+.profile-photo-preview {
+    display: inline-grid;
+    width: 112px;
+    height: 112px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--sc-border);
+    border-radius: 50%;
+    background: #f4f7f6;
+}
+
+.profile-photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+.empty-state {
+    border: 1px dashed #d7dddf;
+    border-radius: 14px;
+    background: #fbfcfb;
+}
+
+.opportunity-item + .opportunity-item,
+.activity-item + .activity-item {
+    border-top: 1px solid #eef0f1;
+}
+
+@media (min-width: 992px) {
+    .customer-workspace.is-sidebar-collapsed .customer-sidebar {
+        flex-basis: 76px;
+        width: 76px;
+    }
+
+    .customer-workspace.is-sidebar-collapsed .customer-sidebar .offcanvas-body {
+        padding: 1rem .5rem !important;
+    }
+
+    .customer-workspace.is-sidebar-collapsed .nav-section-label,
+    .customer-workspace.is-sidebar-collapsed .workspace-link > span,
+    .customer-workspace.is-sidebar-collapsed .workspace-link > small {
+        display: none;
+    }
+
+    .customer-workspace.is-sidebar-collapsed .workspace-link {
+        justify-content: center;
+        padding-right: .4rem;
+        padding-left: .4rem;
+    }
+
+    .customer-workspace.is-sidebar-collapsed .workspace-link > i {
+        width: auto;
+        font-size: 1.1rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .customer-sidebar {
+        position: fixed;
+        height: 100vh;
+        border: 0;
+    }
+
+    .customer-main { padding-top: 24px; }
+}
+
+@media (max-width: 575.98px) {
+    .customer-topbar { min-height: 60px; }
+    .customer-workspace { min-height: calc(100vh - 60px); }
+    .customer-main { padding: 20px 14px; }
+    .profile-avatar,
+    .profile-avatar-img,
+    .profile-photo-preview { width: 88px; height: 88px; }
+}
