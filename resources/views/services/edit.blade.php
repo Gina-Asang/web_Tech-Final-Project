@@ -283,7 +283,7 @@
                                      CURRENT category (the 2nd argument of old()) is chosen. old() returns a string,
                                      so we compare as strings. --}}
                                 <option value="{{ $category->id }}" @selected((string) old('category_id', $service->category_id) === (string) $category->id)>
-                                    {{ $category->name }}
+                                    {{ $category->name }}{{ $category->status === 'pending' ? ' (Pending review)' : ($category->status === 'inactive' ? ' (Inactive)' : '') }}
                                 </option>
                             @endforeach
                         </select>
@@ -526,21 +526,8 @@
                             @enderror
                         </div>
 
-                        {{-- ----- AVAILABILITY (optional) -----
-                             No "required" here - the column is nullable and the rule is 'nullable'.
-                             The details page only shows availability if it was filled in. --}}
-                        <div class="col-md-6">
-                            <label for="availability" class="form-label">
-                                Availability <span class="text-muted fw-normal">(optional)</span>
-                            </label>
-                            <input type="text" id="availability" name="availability" maxlength="255"
-                                   class="form-control @error('availability') is-invalid @enderror"
-                                   value="{{ old('availability', $service->availability) }}" placeholder="e.g. Mon–Sat, 8am–6pm">
-                            @error('availability')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
                     </div>
+                    @include('services.partials.availability-fields')
 
                     {{-- ================= SECTION 4: STATUS ================= --}}
                     <h2 class="h5 fw-bold text-navy mb-3">Status</h2>

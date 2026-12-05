@@ -21,3 +21,33 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+
+
+# Local database backups and dumps
+*.sql
+*.sqlite
+*.sqlite3
+
+# Logs
+/storage/logs/*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+
+# Laravel runtime files
+/public/hot
+/storage/app/private/
+/storage/logs/*.log
+/storage/framework/*
+!/storage/framework/.gitignore
+/storage/framework/views/
+/bootstrap/cache/*.php
+
+# PHPUnit cache
+.phpunit.result.cache

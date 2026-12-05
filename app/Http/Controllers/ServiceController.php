@@ -5,6 +5,7 @@ namespace App\Http\Controllers; // this file lives in the App\Http\Controllers f
 use App\Models\Category; // the Category model
 use App\Models\Service; // the Service model
 use App\Models\ServiceImage; // the ServiceImage model (one row per photo; used when removing photos and deleting services)
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request; // holds what the user sent (e.g. filters in the URL)
 use Illuminate\Support\Facades\Auth; // Laravel's login system (Auth::id() = the logged-in user's id)
 use Illuminate\Support\Facades\DB; // Laravel's database helper; we use DB::transaction() for "all or nothing" saving
@@ -96,19 +97,25 @@ class ServiceController extends Controller
     // shows the Browse Services page (/services)
     public function index(Request $request)
     {
+        // A service in a pending or inactive category is not yet a public
+        // marketplace listing, even if its own service status is active.
+        $activeCategory = fn ($query) => $query->active();
+
         // active services + their provider, category AND images, filtered and sorted.
         // 'images' is loaded here so each card can show its cover photo. Loading it with with()
         // ("eager loading") gets the images for ALL 9 services in ONE extra query, instead of one
         // query per card (that slow pattern is called the "N+1 problem").
-        $services = Service::with(['provider', 'category', 'images'])
+        $services = Service::with(['provider.individualProfile', 'category', 'images'])
             ->active()
+            ->whereHas('category', $activeCategory)
             ->filter($request->only(self::FILTERS))
             ->sortBy($request->input('sort'))
             ->paginate(9)          // 9 per page
             ->withQueryString();   // keep the filters in the page links
 
-        // active categories for the dropdown and chips
-        $categories = Category::where('is_active', true)
+        // Active categories populate both discovery cards and the filter dropdown.
+        $categories = Category::active()
+            ->withCount(['services as available_services_count' => fn ($query) => $query->where('status', 'active')])
             ->orderBy('name')
             ->get();
 
@@ -116,6 +123,8 @@ class ServiceController extends Controller
         return view('services.index', [
             'services' => $services,
             'categories' => $categories,
+            'browseCategories' => $categories->where('available_services_count', '>', 0)->values(),
+            'availableServiceCount' => $categories->sum('available_services_count'),
         ]);
     }
 
@@ -123,8 +132,15 @@ class ServiceController extends Controller
     public function show(int $id)
     {
         // find the service (with its provider, category and images); a missing id gives a 404 page
-        $service = Service::with(['provider', 'category', 'images'])
+        $service = Service::with(['provider.individualProfile', 'category', 'images'])
             ->findOrFail($id);
+
+        // Providers may open a service page only from their own workspace.
+        // Return 404 for another owner's listing so the endpoint does not
+        // become a way to discover marketplace content by guessing IDs.
+        if (Auth::user()?->offersServices() && (int) $service->user_id !== (int) Auth::id()) {
+            abort(404);
+        }
 
         // Is the signed-in account the owner of this service?
         // Used below AND sent to the page, which shows the "Edit service" button only to the owner.
@@ -137,15 +153,29 @@ class ServiceController extends Controller
             abort(404);
         }
 
+        // A pending or inactive category hides the listing from customers, but
+        // does not prevent its owner from reviewing the saved service.
+        if (! $isOwner && ($service->category->status !== 'active' || ! $service->category->is_active)) {
+            abort(404);
+        }
+
         // up to 3 other active services in the same category, newest first.
         // 'images' is eager loaded so the Related services cards can show their cover photos too.
-        $relatedServices = Service::with(['provider', 'category', 'images'])
+        $relatedQuery = Service::with(['provider.individualProfile', 'category', 'images'])
             ->active()
+            ->whereHas('category', fn ($query) => $query->active())
             ->where('category_id', $service->category_id)
             ->whereKeyNot($service->id) // leave out the service we are looking at
             ->latest()
-            ->take(3)
-            ->get();
+            ->take(3);
+
+        // A provider's own details page must not expose other providers through
+        // its related-list cards. Customers and guests still see marketplace-wide results.
+        if (Auth::user()?->offersServices()) {
+            $relatedQuery->where('user_id', Auth::id());
+        }
+
+        $relatedServices = $relatedQuery->get();
 
         // send everything to the page
         return view('services.show', [
@@ -165,12 +195,9 @@ class ServiceController extends Controller
     // It does NOT save anything; it only prepares the data the form needs and returns the page.
     public function create()
     {
-        // Get the categories for the Category dropdown.
-        // where('is_active', true) -> only categories the admin has switched on
-        //                             (same rule Browse Services uses, so hidden categories never appear).
-        // orderBy('name')          -> alphabetical, so they are easy to find in the list.
-        // get()                    -> actually runs the SQL query and returns a collection of Category objects.
-        $categories = Category::where('is_active', true)
+        // Load active categories for new listings. This shared scope excludes
+        // pending and inactive categories from provider choices.
+        $categories = Category::active()
             ->orderBy('name')
             ->get();
 
@@ -179,8 +206,12 @@ class ServiceController extends Controller
         // $categories, $priceTypes and $statuses.
         return view('services.create', [
             'categories' => $categories,
+            'otherCategoryId' => $categories
+                ->first(fn (Category $category) => mb_strtolower($category->name) === 'other')
+                ?->id,
             'priceTypes' => self::PRICE_TYPES,     // for the "Price type" dropdown
             'statuses'   => self::CREATE_STATUSES, // for the "Status" radio buttons
+            'availabilitySchedule' => ['days' => [], 'start_time' => '', 'end_time' => '', 'legacy' => null],
             'maxImages'  => self::MAX_IMAGES,      // for the image hint text and the preview script (5)
             'maxImageKb' => self::MAX_IMAGE_KB,    // for the image hint text and the preview script (5120)
         ]);
@@ -212,10 +243,53 @@ class ServiceController extends Controller
         // so that store() (create) and update() (edit) use EXACTLY the same checks and can never drift apart.
         //   array_keys(self::CREATE_STATUSES) -> ['draft', 'active']: a NEW service can only be draft or active.
         //   self::MAX_IMAGES                  -> 5: a new service has no photos yet, so up to 5 can be added.
-        $validated = $request->validate(
-            $this->serviceRules(array_keys(self::CREATE_STATUSES), self::MAX_IMAGES), // argument 1: the RULES
-            $this->serviceMessages()                                                   // argument 2: our own ERROR MESSAGES
-        );
+        $otherCategory = Category::active()
+            ->whereRaw('LOWER(name) = ?', ['other'])
+            ->first();
+        $isOtherCategory = $otherCategory
+            && (int) $request->input('category_id') === (int) $otherCategory->id;
+
+        $rules = $this->serviceRules(array_keys(self::CREATE_STATUSES), self::MAX_IMAGES);
+        $rules['custom_category_name'] = [
+            Rule::requiredIf($isOtherCategory),
+            'nullable',
+            'string',
+            'min:2',
+            'max:80',
+        ];
+
+        $validated = $request->validate($rules, $this->serviceMessages());
+
+        // Normalize whitespace before duplicate lookup and persistence. The
+        // original form value remains in old input if validation later fails.
+        $customCategoryName = null;
+        if ($isOtherCategory) {
+            $normalizedCategoryName = preg_replace(
+                '/\s+/',
+                ' ',
+                trim((string) $validated['custom_category_name'])
+            );
+            $customCategoryName = is_string($normalizedCategoryName) ? $normalizedCategoryName : '';
+            $validated['custom_category_name'] = $customCategoryName;
+
+            if ($customCategoryName === '') {
+                return back()
+                    ->withInput()
+                    ->withErrors(['custom_category_name' => 'Enter a valid category name.']);
+            }
+
+            $existingCategory = Category::query()
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($customCategoryName)])
+                ->first();
+
+            if ($existingCategory) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'custom_category_name' => 'A category with this name already exists. Choose it from the category list if it is active.',
+                    ]);
+            }
+        }
 
         // IMPORTANT: $validated now contains an 'images' key (the UploadedFile objects) if files were sent.
         // The services table has NO "images" column (images live in their own service_images table),
@@ -223,7 +297,13 @@ class ServiceController extends Controller
         //   $request->file('images', []) -> the array of UploadedFile objects, or an empty array if none were chosen.
         //   unset(...)                   -> removes the 'images' key so Service::create() only gets real columns.
         $imageFiles = $request->file('images', []);
-        unset($validated['images']);
+        unset($validated['images'], $validated['custom_category_name']);
+        $validated['availability'] = Service::encodeAvailability(
+            array_values(array_unique($validated['availability_days'])),
+            $validated['availability_start'],
+            $validated['availability_end']
+        );
+        unset($validated['availability_days'], $validated['availability_start'], $validated['availability_end']);
 
         // ---------------------------------------------------------------
         // STEP 2: TIDY THE DATA
@@ -288,7 +368,23 @@ class ServiceController extends Controller
             //   use (&$storedPaths)           -> the & means "by reference": when the function adds paths to
             //                                    $storedPaths, the SAME list outside is changed too, so the
             //                                    catch block below can see which files were already saved.
-            $service = DB::transaction(function () use ($validated, $imageFiles, &$storedPaths) {
+            $service = DB::transaction(function () use ($validated, $imageFiles, $customCategoryName, $otherCategory, &$storedPaths) {
+
+                if ($customCategoryName !== null && $otherCategory) {
+                    // A provider can submit a new label but cannot activate it.
+                    // Keeping category and service creation in this transaction
+                    // ensures the service never loses its submitted category.
+                    $customCategory = Category::create([
+                        'name' => $customCategoryName,
+                        'type' => $otherCategory->type,
+                        'description' => 'Provider-submitted category pending review.',
+                        'is_active' => false,
+                        'status' => 'pending',
+                        'icon_name' => 'shapes',
+                    ]);
+
+                    $validated['category_id'] = $customCategory->id;
+                }
 
                 // (a) Service::create([...]) builds a new Service object and runs an SQL INSERT into the
                 // services table, then returns the saved object (now with its new id).
@@ -354,6 +450,18 @@ class ServiceController extends Controller
             // Storage::disk('public')->delete([...]) accepts a list of paths relative to storage/app/public.
             Storage::disk('public')->delete($storedPaths);
 
+            // The unique category-name index is the final safeguard against two
+            // simultaneous submissions passing the earlier duplicate lookup.
+            if ($customCategoryName !== null
+                && $e instanceof QueryException
+                && (int) ($e->errorInfo[1] ?? 0) === 1062) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'custom_category_name' => 'A category with this name was just submitted. Choose it from the category list if it is active.',
+                    ]);
+            }
+
             // report($e) writes the full technical error into storage/logs/laravel.log for the developer,
             // without showing those details to the user.
             report($e);
@@ -377,9 +485,20 @@ class ServiceController extends Controller
         // A DRAFT cannot be opened on the details page, because show() only finds ACTIVE services
         // (it would give a 404). So for drafts we go back to an empty form with a message instead.
         if ($service->status === 'draft') {
+            $draftMessage = 'Saved as draft: "' . $service->title . '". It is hidden from Browse Services until it is made active.';
+            if ($customCategoryName !== null) {
+                $draftMessage .= ' Its new category is pending review.';
+            }
+
             return redirect()
                 ->route('services.create')
-                ->with('success', 'Saved as draft: "' . $service->title . '". It is hidden from Browse Services until it is made active.');
+                ->with('success', $draftMessage);
+        }
+
+        if ($customCategoryName !== null) {
+            return redirect()
+                ->route('services.show', $service->id)
+                ->with('success', 'Your service was saved. Its new category is pending review and will become visible after approval.');
         }
 
         // An ACTIVE service: go to its details page, e.g. /services/42.
@@ -463,7 +582,10 @@ class ServiceController extends Controller
         $service->load('images');
 
         // same active categories as the create form (only categories the admin has switched on, A-Z)
-        $categories = Category::where('is_active', true)
+        $categories = Category::where(function ($query) use ($service) {
+            $query->active()
+                ->orWhereKey($service->category_id);
+        })
             ->orderBy('name')
             ->get();
 
@@ -475,6 +597,7 @@ class ServiceController extends Controller
             'categories' => $categories,
             'priceTypes' => self::PRICE_TYPES,
             'statuses'   => self::STATUSES,
+            'availabilitySchedule' => $service->availabilitySchedule(),
             'maxImages'  => self::MAX_IMAGES,
             'maxImageKb' => self::MAX_IMAGE_KB,
         ]);
@@ -527,7 +650,7 @@ class ServiceController extends Controller
         //   1. status may also be "paused" (array_keys(self::STATUSES) = draft, active, paused).
         //   2. the number of NEW photos is limited to $slotsLeft, so kept + new is never more than 5.
         //   3. two extra rules for the remove_images[] checkboxes.
-        $rules = $this->serviceRules(array_keys(self::STATUSES), $slotsLeft);
+        $rules = $this->serviceRules(array_keys(self::STATUSES), $slotsLeft, (int) $service->category_id);
 
         // remove_images: optional; if sent it must be a list.
         $rules['remove_images'] = ['nullable', 'array'];
@@ -555,6 +678,12 @@ class ServiceController extends Controller
         // The new files are handled separately in STEP 4 (exactly like store()).
         $newFiles = $request->file('images', []);
         unset($validated['images'], $validated['remove_images']);
+        $validated['availability'] = Service::encodeAvailability(
+            array_values(array_unique($validated['availability_days'])),
+            $validated['availability_start'],
+            $validated['availability_end']
+        );
+        unset($validated['availability_days'], $validated['availability_start'], $validated['availability_end']);
 
         // Same tidy-up as store(): a negotiable service has no amount, so price is saved as NULL.
         if ($validated['price_type'] === 'negotiable') {
@@ -794,7 +923,7 @@ class ServiceController extends Controller
     //   $allowedStatuses -> which status values are allowed (create: draft/active, edit: draft/active/paused)
     //   $maxNewImages    -> how many NEW photos this request may contain (create: 5, edit: 5 minus the photos kept)
     // It is private because only this controller uses it.
-    private function serviceRules(array $allowedStatuses, int $maxNewImages): array
+    private function serviceRules(array $allowedStatuses, int $maxNewImages, ?int $preservedCategoryId = null): array
     {
         return [
             // title: must be filled in, must be text, at most 255 characters
@@ -809,7 +938,16 @@ class ServiceController extends Controller
             'category_id' => [
                 'required',
                 'integer',
-                Rule::exists('categories', 'id')->where('is_active', true),
+                Rule::exists('categories', 'id')->where(function ($query) use ($preservedCategoryId) {
+                    $query->where(function ($activeQuery) {
+                        $activeQuery->where('status', 'active')
+                            ->where('is_active', true);
+                    });
+
+                    if ($preservedCategoryId !== null) {
+                        $query->orWhere('id', $preservedCategoryId);
+                    }
+                }),
             ],
 
             // description: must be filled in, must be text, at least 20 characters so customers get
@@ -834,8 +972,12 @@ class ServiceController extends Controller
             // location: where the provider works. Required text, max 255 (string column).
             'location' => ['required', 'string', 'max:255'],
 
-            // availability: OPTIONAL (the column is nullable). If given, it must be text, max 255.
-            'availability' => ['nullable', 'string', 'max:255'],
+            // Availability is stored as compact JSON in the existing varchar(255) column.
+            // Validate the structured inputs here so an end time can never precede its start.
+            'availability_days' => ['required', 'array', 'min:1'],
+            'availability_days.*' => ['required', Rule::in(array_keys(Service::AVAILABILITY_DAYS))],
+            'availability_start' => ['required', 'date_format:H:i'],
+            'availability_end' => ['required', 'date_format:H:i', 'after:availability_start'],
 
             // status: must be one of the statuses the CALLER allows ($allowedStatuses).
             //   store()  passes ['draft', 'active']           (the keys of CREATE_STATUSES)
@@ -908,6 +1050,9 @@ class ServiceController extends Controller
             'category_id.required'    => 'Please choose a category.',
             'category_id.integer'     => 'Please choose a category from the list.',
             'category_id.exists'      => 'Please choose a category from the list.',
+            'custom_category_name.required' => 'Enter the name of the category you need.',
+            'custom_category_name.min' => 'The custom category name must be at least 2 characters.',
+            'custom_category_name.max' => 'The custom category name must be 80 characters or fewer.',
             'description.required'    => 'Please describe your service.',
             'description.min'         => 'The description must be at least 20 characters, so customers know what you offer.',
             'description.max'         => 'The description must be 5000 characters or fewer.',
@@ -919,7 +1064,15 @@ class ServiceController extends Controller
             'price.max'               => 'The price is too large.',
             'location.required'       => 'Please enter where you offer this service, e.g. "East Legon, Accra".',
             'location.max'            => 'The location must be 255 characters or fewer.',
-            'availability.max'        => 'Availability must be 255 characters or fewer.',
+            'availability_days.required' => 'Choose at least one day that you are available.',
+            'availability_days.array' => 'Choose your available days using the weekday options.',
+            'availability_days.min' => 'Choose at least one day that you are available.',
+            'availability_days.*.in' => 'Choose valid weekdays from the list.',
+            'availability_start.required' => 'Enter the time your availability starts.',
+            'availability_start.date_format' => 'Enter a valid start time.',
+            'availability_end.required' => 'Enter the time your availability ends.',
+            'availability_end.date_format' => 'Enter a valid end time.',
+            'availability_end.after' => 'The end time must be later than the start time.',
             'status.required'         => 'Please choose whether to save as a draft or publish it.',
             'status.in'               => 'Please choose Draft or Active.',
 
@@ -947,12 +1100,16 @@ class ServiceController extends Controller
     private function isOwner(Service $service): bool
     {
         // Compare against the authenticated account id; guests cannot claim service ownership.
+        $user = Auth::user();
         $currentUserId = $this->currentUserIdForNow();
 
         // Owner = there IS a current user AND their id equals the service's user_id.
         // (int) makes sure we compare number with number (some database drivers return ids as text, e.g. "3"),
         // and === is a strict comparison so there are no surprising PHP type conversions.
-        return $currentUserId !== null && (int) $service->user_id === $currentUserId;
+        return $user !== null
+            && $user->offersServices()
+            && $currentUserId !== null
+            && (int) $service->user_id === $currentUserId;
     }
 
     // authorizeOwner() - stops the request with "403 Forbidden" if the viewer does not own the service.

@@ -4,19 +4,27 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
-use App\Http\Controllers\ApplicantController; // employers managing applicants (Person 3)
-use App\Http\Controllers\ApplicationController; // applying for jobs + CV downloads (Person 3)
-use App\Http\Controllers\BusinessProfileController;
-use App\Http\Controllers\EmployerDashboardController; // the employer dashboard (Person 3)
 use App\Http\Controllers\IndividualProfileController;
-use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
-use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\IndividualDashboardController;
+use App\Http\Controllers\ProviderDashboardController;
+use App\Http\Controllers\BusinessDashboardController;
+use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\PortfolioFileController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ProviderProfileController;
+use App\Http\Controllers\PlatformNotificationController;
 use App\Http\Controllers\ServiceController; // the controller for service pages
+use App\Http\Controllers\JobOpportunityController;
+use App\Http\Controllers\JobApplicationController;
+use App\Http\Controllers\BusinessJobPostingController;
+use App\Http\Controllers\BusinessProfileController;
+use App\Http\Controllers\JobApplicationDocumentController;
+use App\Http\Controllers\RecruitmentController;
+use App\Http\Controllers\PaymentDemoController;
+use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('landing');
-});
+Route::get('/', LandingController::class)->name('landing');
 
 // Registration routes
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
@@ -45,34 +53,120 @@ Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showRese
 Route::post('/reset-password', [ResetPasswordController::class, 'resetPassword'])
     ->name('password.update');
 
-// Profile display route for both account types
-Route::get('/profile', [ProfileController::class, 'show'])
-    ->middleware('auth')
-    ->name('profile.show');
+// Individual Profile Routes
 
-// Individual profile editing routes
 Route::middleware(['auth', 'account.type:individual'])->group(function () {
+    Route::get('/profile', [IndividualProfileController::class, 'show'])
+        ->name('profile.show');
+
     Route::get('/profile/edit', [IndividualProfileController::class, 'edit'])
         ->name('profile.edit');
 
     Route::put('/profile', [IndividualProfileController::class, 'update'])
         ->name('profile.update');
+
+    // Person 4: the individual dashboard and personal workspace.
+    Route::get('/dashboard', [IndividualDashboardController::class, 'index'])
+        ->name('dashboard');
+
+    // Portfolio management is part of the provider workspace, not a customer feature.
+    Route::middleware('offers.services')->group(function () {
+        Route::resource('portfolio', PortfolioController::class)->except(['show']);
+    });
+
+    // Booking requests: customers create them; customers and providers manage their own.
+    Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/services/{service}/request', [BookingController::class, 'create'])->name('bookings.create');
+    Route::post('/services/{service}/request', [BookingController::class, 'store'])->name('bookings.store');
+    Route::patch('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status');
+
+    // Formal jobs are separate from services; the business-owned routes are below.
+    Route::get('/opportunities', [JobOpportunityController::class, 'index'])->name('opportunities.index');
+    Route::get('/opportunities/{jobPosting}', [JobOpportunityController::class, 'show'])
+        ->whereNumber('jobPosting')->name('opportunities.show');
+    Route::get('/opportunities/{jobPosting}/apply', [JobApplicationController::class, 'create'])
+        ->whereNumber('jobPosting')->name('opportunities.apply');
+    Route::post('/opportunities/{jobPosting}/apply', [JobApplicationController::class, 'store'])
+        ->whereNumber('jobPosting')->name('opportunities.apply.store');
+    Route::get('/my-applications', [JobApplicationController::class, 'index'])->name('applications.index');
+    Route::get('/my-applications/{jobApplication}', [JobApplicationController::class, 'show'])
+        ->whereNumber('jobApplication')->name('applications.show');
+    // The demo is informational only and is available only after a customer's service is completed.
+    Route::get('/bookings/{booking}/payment-demo', [PaymentDemoController::class, 'show'])
+        ->whereNumber('booking')->name('bookings.payment-demo');
 });
 
-// Business profile editing routes
+// Providers are individuals with service capabilities, so both checks are
+// required: the account type establishes the base role and the capability
+// middleware blocks ordinary customers from the provider workspace.
+Route::middleware(['auth', 'account.type:individual', 'offers.services'])->group(function () {
+    Route::get('/provider/dashboard', [ProviderDashboardController::class, 'index'])
+        ->name('dashboard.provider');
+});
+
+// Organisations have a separate dashboard from individual customers/providers.
 Route::middleware(['auth', 'account.type:business'])->group(function () {
-    Route::get('/business-profile/edit', [BusinessProfileController::class, 'edit'])
-        ->name('business-profile.edit');
+    Route::get('/business/dashboard', [BusinessDashboardController::class, 'index'])
+        ->name('dashboard.business');
+    Route::get('/business/profile/edit', [BusinessProfileController::class, 'edit'])->name('business.profile.edit');
+    Route::put('/business/profile', [BusinessProfileController::class, 'update'])->name('business.profile.update');
 
-    Route::put('/business-profile', [BusinessProfileController::class, 'update'])
-        ->name('business-profile.update');
+    Route::get('/business/jobs', [BusinessJobPostingController::class, 'index'])->name('business.jobs.index');
+    Route::get('/business/jobs/create', [BusinessJobPostingController::class, 'create'])->name('business.jobs.create');
+    Route::post('/business/jobs', [BusinessJobPostingController::class, 'store'])->name('business.jobs.store');
+    Route::get('/business/jobs/{jobPosting}/edit', [BusinessJobPostingController::class, 'edit'])
+        ->whereNumber('jobPosting')->name('business.jobs.edit');
+    Route::put('/business/jobs/{jobPosting}', [BusinessJobPostingController::class, 'update'])
+        ->whereNumber('jobPosting')->name('business.jobs.update');
+    Route::patch('/business/jobs/{jobPosting}/status', [BusinessJobPostingController::class, 'updateStatus'])
+        ->whereNumber('jobPosting')->name('business.jobs.status');
+    Route::get('/business/jobs/{jobPosting}/applications', [BusinessJobPostingController::class, 'applications'])
+        ->whereNumber('jobPosting')->name('business.jobs.applications');
+    Route::get('/business/applications', [BusinessJobPostingController::class, 'allApplications'])
+        ->name('business.applications.index');
+    Route::get('/business/applications/{jobApplication}', [RecruitmentController::class, 'show'])
+        ->whereNumber('jobApplication')->name('business.applications.show');
+    Route::patch('/business/applications/{jobApplication}/stage', [RecruitmentController::class, 'updateStage'])
+        ->whereNumber('jobApplication')->name('business.applications.stage');
+    Route::post('/business/applications/{jobApplication}/notes', [RecruitmentController::class, 'addNote'])
+        ->whereNumber('jobApplication')->name('business.applications.notes.store');
+    Route::post('/business/applications/{jobApplication}/interview-invitation', [RecruitmentController::class, 'sendInterviewInvitation'])
+        ->whereNumber('jobApplication')->name('business.applications.invitation.store');
+    Route::patch('/business/jobs/{jobPosting}/applications/{jobApplication}/status', [BusinessJobPostingController::class, 'updateApplicationStatus'])
+        ->whereNumber('jobPosting')->whereNumber('jobApplication')->name('business.applications.status');
 });
+
+// These routes are authenticated, then authorize access to the specific record in their controllers.
+Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [PlatformNotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/{notification}/read', [PlatformNotificationController::class, 'markRead'])->name('notifications.read');
+    Route::patch('/notifications/read-all', [PlatformNotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::get('/bookings/{booking}/reference-image', [BookingController::class, 'referenceImage'])
+        ->whereNumber('booking')->name('bookings.reference-image');
+    Route::get('/job-applications/{jobApplication}/cv', [JobApplicationController::class, 'cv'])
+        ->whereNumber('jobApplication')->name('job-applications.cv');
+    Route::get('/job-applications/{jobApplication}/documents/{document}', [JobApplicationDocumentController::class, 'show'])
+        ->whereNumber('jobApplication')->whereNumber('document')->name('job-applications.documents.show');
+});
+
 // Browse Services page
-Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+Route::get('/portfolio/{portfolio}/file', [PortfolioFileController::class, 'show'])
+    ->whereNumber('portfolio')
+    ->name('portfolio.file');
+
+Route::get('/services', [ServiceController::class, 'index'])
+    ->middleware('no.provider.browse')
+    ->name('services.index');
+
+// A public provider profile lets customers review professional details and
+// work examples without exposing login credentials or private contact fields.
+Route::get('/providers/{provider}', [ProviderProfileController::class, 'show'])
+    ->whereNumber('provider')
+    ->name('providers.show');
 
 // ---------------------------------------------------------------------------
-Route::middleware(['auth', 'account.type:business'])->group(function () {
-    // Service creation and management require a signed-in business account.
+Route::middleware(['auth', 'account.type:individual', 'offers.services'])->group(function () {
+    // Creating and managing services requires an individual with provider capability.
 
 // CREATE SERVICE (two routes that work as a pair)
 // ---------------------------------------------------------------------------
@@ -170,99 +264,3 @@ Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
 Route::get('/services/{id}', [ServiceController::class, 'show'])
     ->whereNumber('id')
     ->name('services.show');
-
-// ===========================================================================
-// JOBS & EMPLOYER MANAGEMENT (Person 3)
-// ===========================================================================
-// In the code a job is called an "Opportunity", because Laravel already uses the word "Job"
-// for background tasks. The web addresses still say /jobs, because that is what users expect.
-
-// Browse Jobs page: GET /jobs -> OpportunityController@index
-// Public (no login needed): anyone can look for jobs. Only published, not-expired jobs are shown.
-Route::get('/jobs', [OpportunityController::class, 'index'])->name('jobs.index');
-
-// ---------------------------------------------------------------------------
-// EMPLOYER ONLY: post, edit, publish/close/reopen jobs
-// ---------------------------------------------------------------------------
-// middleware = checks that run BEFORE the controller:
-//   'auth'                  -> must be logged in (otherwise Laravel sends them to /login, then back here)
-//   'account.type:business' -> must be a business account (otherwise 403 Forbidden)
-// Inside the controller we ALSO check that the job belongs to them (authorizeOwner()).
-Route::middleware(['auth', 'account.type:business'])->group(function () {
-
-    // GET /jobs/create -> the empty form. Written BEFORE /jobs/{opportunity} (good habit; whereNumber also protects it)
-    Route::get('/jobs/create', [OpportunityController::class, 'create'])->name('jobs.create');
-
-    // POST /jobs -> save a new job (POST = create something new)
-    Route::post('/jobs', [OpportunityController::class, 'store'])->name('jobs.store');
-
-    // GET /jobs/3/edit -> the form, filled in
-    Route::get('/jobs/{opportunity}/edit', [OpportunityController::class, 'edit'])
-        ->whereNumber('opportunity')->name('jobs.edit');
-
-    // PUT /jobs/3 -> save the edited job (PUT = replace an existing thing; the form fakes it with @method('PUT'))
-    Route::put('/jobs/{opportunity}', [OpportunityController::class, 'update'])
-        ->whereNumber('opportunity')->name('jobs.update');
-
-    // PATCH /jobs/3/status -> Publish / Close / Reopen (PATCH = change only PART of it, here the status)
-    Route::patch('/jobs/{opportunity}/status', [OpportunityController::class, 'updateStatus'])
-        ->whereNumber('opportunity')->name('jobs.status');
-
-    // GET /employer/dashboard -> the employer's own jobs with application counts
-    Route::get('/employer/dashboard', [EmployerDashboardController::class, 'index'])->name('employer.dashboard');
-
-    // GET /jobs/3/applicants -> everyone who applied to job 3 (only if job 3 is theirs)
-    Route::get('/jobs/{opportunity}/applicants', [ApplicantController::class, 'index'])
-        ->whereNumber('opportunity')->name('jobs.applicants');
-
-    // PATCH /applications/5/status -> change one applicant's status (sent by Fetch, answers with JSON)
-    Route::patch('/applications/{application}/status', [ApplicantController::class, 'updateStatus'])
-        ->whereNumber('application')->name('applicants.status');
-
-    // PATCH /applications/5/notes -> save the employer's private notes (sent by Fetch, answers with JSON)
-    Route::patch('/applications/{application}/notes', [ApplicantController::class, 'updateNotes'])
-        ->whereNumber('application')->name('applicants.notes');
-});
-
-// ---------------------------------------------------------------------------
-// JOB SEEKERS ONLY: apply for a job (3 steps: form -> review -> submit)
-// ---------------------------------------------------------------------------
-// 'auth' -> a visitor is sent to /login first, and Laravel brings them back here afterwards
-// 'account.type:individual' -> business accounts get 403 (they post jobs, they don't apply)
-Route::middleware(['auth', 'account.type:individual'])->group(function () {
-
-    // GET /jobs/3/apply -> the form (CV upload + cover letter)
-    Route::get('/jobs/{opportunity}/apply', [ApplicationController::class, 'create'])
-        ->whereNumber('opportunity')->name('applications.create');
-
-    // POST /jobs/3/apply/review -> check the form, keep the CV temporarily, show the review page
-    Route::post('/jobs/{opportunity}/apply/review', [ApplicationController::class, 'review'])
-        ->whereNumber('opportunity')->name('applications.review');
-
-    // POST /jobs/3/apply -> "Submit application": actually save it
-    Route::post('/jobs/{opportunity}/apply', [ApplicationController::class, 'store'])
-        ->whereNumber('opportunity')->name('applications.store');
-
-    // GET /my-applications -> the job seeker's own applications with their status timelines
-    Route::get('/my-applications', [ApplicationController::class, 'index'])->name('applications.index');
-
-    // PATCH /applications/5/withdraw -> the applicant takes their application back
-    Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])
-        ->whereNumber('application')->name('applications.withdraw');
-});
-
-// GET /applications/5/cv -> download a CV. Only 'auth' here, because BOTH the applicant and the employer
-// may download it; the controller checks it is one of those two (403 for anyone else).
-Route::get('/applications/{application}/cv', [ApplicationController::class, 'downloadCv'])
-    ->middleware('auth')
-    ->whereNumber('application')
-    ->name('applications.cv');
-
-// Job details page: GET /jobs/3 -> OpportunityController@show
-// Public too. {opportunity} + "Opportunity $opportunity" in the controller = route model binding
-// (Laravel loads job 3 for us, or shows 404). whereNumber() only accepts digits, so a later fixed
-// address like /jobs/create can never be mistaken for a job id.
-// Drafts are only shown to their owner (checked inside the controller).
-Route::get('/jobs/{opportunity}', [OpportunityController::class, 'show'])
-    ->whereNumber('opportunity')
-    ->name('jobs.show');

@@ -5,37 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillConnect</title>
 
+    <script src="{{ asset('js/theme.js') }}"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
 </head>
-<body>
-@php
-    $jobsUrl = \Illuminate\Support\Facades\Route::has('jobs.index')
-        ? route('jobs.index')
-        : '#opportunities';
-@endphp
+<body class="sc-landing">
 @if (session('success'))
-    <div class="success-message">
+    <div class="success-message" role="status">
         {{ session('success') }}
     </div>
 @endif
 
-    <!-- Navigation Bar -->
     <nav class="navbar">
-
-        <div class="logo">
-            <span class="logo-icon">S</span>
+        <a class="logo" href="{{ route('landing') }}" aria-label="SkillConnect home">
+            <span class="logo-icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
             <span>SkillConnect</span>
-        </div>
+        </a>
 
-        <div class="nav-links">
+        <button class="nav-toggle" type="button" aria-controls="landing-navigation"
+                aria-expanded="false" aria-label="Open navigation menu">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+
+        <div class="nav-links" id="landing-navigation">
             <a href="{{ route('services.index') }}">Find Services</a>
-            <a href="{{ $jobsUrl }}">Find Jobs</a>
+            <a href="{{ route('opportunities.index') }}">Find Jobs</a>
             <a href="#how-it-works">How It Works</a>
-            <a href="#community">Community</a>
         </div>
 
 
         <div class="nav-buttons">
+            @include('partials.theme-toggle', ['themeToggleClass' => 'theme-toggle--on-dark'])
             @auth
                 <span class="welcome-user">
                     Welcome, {{ Auth::user()->name }}
@@ -63,103 +67,112 @@
     </nav>
 
 
-    <!-- Hero Section -->
-    <section class="hero" id="about">
+    <section class="hero">
 
         <div class="hero-content">
 
-            <span class="hero-label">Ghana-first · Free to join</span>
+            <span class="hero-label"><i class="bi bi-geo-alt" aria-hidden="true"></i> Made for Ghana's talent</span>
 
             <h1>Where skills meet<br> opportunities.</h1>
 
             <p>
-                Show what you can do, find trusted local service providers,
-                and discover jobs and internships, all in one place.
+                Share your skills, find the right local service, or discover a job or internship.
+                One welcoming place to make your next connection.
             </p>
 
             <div class="hero-actions">
-                <a href="{{ route('services.index') }}" class="primary-btn">Find a Service</a>
-                <a href="{{ $jobsUrl }}" class="secondary-btn">Find Opportunities</a>
+                <a href="{{ route('services.index') }}" class="primary-btn">
+                    Find a service <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>
+                </a>
+                <a href="{{ route('opportunities.index') }}" class="secondary-btn">
+                    Explore opportunities
+                </a>
             </div>
+
+            <form class="search-bar" action="{{ route('services.index') }}" method="GET">
+                <label class="visually-hidden" for="landing-search">Service or skill</label>
+                <input id="landing-search" type="search" name="search" value="{{ request('search') }}"
+                       placeholder="What are you looking for?">
+                <label class="visually-hidden" for="landing-location">Location</label>
+                <input id="landing-location" type="search" name="location" value="{{ request('location') }}"
+                       placeholder="Location, e.g. Kumasi">
+                <button type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i> Search</button>
+            </form>
 
         </div>
 
 
-        <!-- Hero Image -->
-        <div class="hero-image">
-            <img
-                src="{{ asset('images/skillconnect-hero-braiding.png') }}"
-                alt="A Ghanaian hairstylist braiding a client's hair"
-                class="hero-photo"
-            >
+        <div class="hero-image" aria-hidden="true">
+            <div class="hero-art">
+                <div class="hero-art-orbit hero-art-orbit--one"></div>
+                <div class="hero-art-orbit hero-art-orbit--two"></div>
+                <div class="hero-art-spark hero-art-spark--one"><i class="bi bi-stars"></i></div>
+                <div class="hero-art-spark hero-art-spark--two"><i class="bi bi-plus-lg"></i></div>
+                <div class="hero-art-card hero-art-card--main">
+                    <span class="hero-art-icon"><i class="bi bi-tools"></i></span>
+                    <div>
+                        <span class="hero-art-eyebrow">Local services</span>
+                        <strong>Find the right person</strong>
+                    </div>
+                    <i class="bi bi-arrow-up-right hero-art-arrow"></i>
+                </div>
+                <div class="hero-art-card hero-art-card--small">
+                    <span class="hero-art-icon hero-art-icon--gold"><i class="bi bi-briefcase"></i></span>
+                    <div>
+                        <span class="hero-art-eyebrow">Career opportunities</span>
+                        <strong>Make your next move</strong>
+                    </div>
+                </div>
+                <div class="hero-art-caption">
+                    <span class="hero-art-caption-dot"></span>
+                    Your next connection starts here
+                </div>
+            </div>
         </div>
 
     </section>
-<!-- Popular Service Categories -->
-<section class="categories-section" id="categories">
+<section class="categories-section" aria-labelledby="categories-heading">
 
 <div class="section-heading">
 
     <div>
-        <h2>Popular service categories</h2>
-        <p>Browse providers by what you need done</p>
+        <span class="section-kicker">Explore the marketplace</span>
+        <h2 id="categories-heading">What do you need help with?</h2>
+        <p>Browse active categories and find a service that fits.</p>
     </div>
 
-    <a href="{{ route('services.index') }}" class="view-all">View all categories →</a>
+    <a href="{{ route('services.index') }}" class="view-all">Browse all services <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 
 </div>
 
 
 <div class="categories-grid">
-
-    <!-- Category 1 -->
-    <div class="category-card">
-        <h3>Beauty & Hair</h3>
-        <p>124 providers</p>
-    </div>
-
-    <!-- Category 2 -->
-    <div class="category-card">
-        <h3>Home Repairs</h3>
-        <p>98 providers</p>
-    </div>
-
-    <!-- Category 3 -->
-    <div class="category-card">
-        <h3>Tutoring</h3>
-        <p>76 providers</p>
-    </div>
-
-    <!-- Category 4 -->
-    <div class="category-card">
-        <h3>Graphic Design</h3>
-        <p>61 providers</p>
-    </div>
-
-    <!-- Category 5 -->
-    <div class="category-card">
-        <h3>Catering</h3>
-        <p>45 providers</p>
-    </div>
-
-    <!-- Category 6 -->
-    <div class="category-card">
-        <h3>Tech Support</h3>
-        <p>52 providers</p>
-    </div>
-
+    @forelse ($categories as $category)
+        <a class="category-card" href="{{ route('services.index', ['category_id' => $category->id]) }}">
+            <span class="category-card-icon"><x-category-icon :category="$category" :size="24" /></span>
+            <span class="category-card-title">{{ $category->name }}</span>
+            <span class="category-card-count">{{ $category->active_services_count }} active {{ \Illuminate\Support\Str::plural('service', $category->active_services_count) }}</span>
+            <i class="bi bi-arrow-up-right category-card-arrow" aria-hidden="true"></i>
+        </a>
+    @empty
+        <div class="landing-empty">
+            <p>Service categories are being prepared. Browse all services to see what's available.</p>
+            <a href="{{ route('services.index') }}">Browse services <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+    @endforelse
 </div>
 
 </section>
 
 <!-- How SkillConnect Works -->
-<section class="how-it-works-section" id="how-it-works">
+<section class="how-it-works-section" id="how-it-works" aria-labelledby="how-it-works-heading">
 
     <div class="section-heading">
 
         <div>
-            <h2>How SkillConnect works</h2>
-            <p>One account. Offer services, find work, or both.</p>
+            <span class="section-kicker">Simple by design</span>
+            <h2 id="how-it-works-heading">A clear path to your next connection</h2>
+            <p>A place for service providers, customers and hiring organisations.</p>
         </div>
 
     </div>
@@ -171,7 +184,7 @@
         <div class="how-card">
 
             <div class="how-icon">
-                👤
+                <i class="bi bi-person-workspace" aria-hidden="true"></i>
             </div>
 
             <h3>For skilled individuals</h3>
@@ -198,7 +211,7 @@
         <div class="how-card">
 
             <div class="how-icon">
-                🔍
+                <i class="bi bi-search" aria-hidden="true"></i>
             </div>
 
             <h3>For customers</h3>
@@ -210,7 +223,7 @@
 
             <div class="step">
                 <span class="step-number">2</span>
-                <p>Compare profiles, work and reviews</p>
+                <p>Compare service details and provider portfolios</p>
             </div>
 
             <div class="step">
@@ -225,7 +238,7 @@
         <div class="how-card">
 
             <div class="how-icon">
-                💼
+                <i class="bi bi-building" aria-hidden="true"></i>
             </div>
 
             <h3>For employers</h3>
@@ -242,7 +255,7 @@
 
             <div class="step">
                 <span class="step-number">3</span>
-                <p>Review and shortlist applicants</p>
+                <p>Review and update applications</p>
             </div>
 
         </div>
@@ -251,206 +264,159 @@
 
 </section>
 
-<!-- Featured Service Providers -->
-<section class="featured-section">
+<section class="featured-section" aria-labelledby="featured-heading">
     <div class="section-heading">
         <div>
-            <h2>Featured service providers</h2>
-            <p>Discover skilled people ready to help you.</p>
+            <span class="section-kicker">From the marketplace</span>
+            <h2 id="featured-heading">Services ready to explore</h2>
+            <p>Discover real services shared by SkillConnect providers.</p>
         </div>
 
-        <a href="{{ route('services.index') }}" class="view-all">View all providers →</a>
+        <a href="{{ route('services.index') }}" class="view-all">View all services <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
     </div>
 
-    <div class="providers-grid">
-
-        <!-- Provider 1 -->
-        <div class="provider-card">
-            <div class="provider-image">👩🏾‍🦱</div>
-
-            <span class="provider-category">Beauty & Hair</span>
-
-            <h3>Knotless braids & cornrows</h3>
-
-            <p class="provider-name">Akosua Mensah</p>
-            <p class="provider-location">📍 East Legon, Accra</p>
-
-            <div class="provider-bottom">
-                <span class="provider-price">From GH₵150</span>
-                <span class="provider-rating">⭐ 4.9 (41)</span>
-            </div>
+    @if ($featuredServices->isNotEmpty())
+        <div class="landing-service-grid">
+            @foreach ($featuredServices as $service)
+                @php
+                    $cover = $service->images->first();
+                    $providerPhoto = $service->provider->individualProfile?->photoUrl();
+                    $providerInitials = collect(explode(' ', $service->provider->name))
+                        ->filter()
+                        ->take(2)
+                        ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
+                        ->join('');
+                @endphp
+                <article class="landing-service-card">
+                    <a class="landing-service-media" href="{{ route('services.show', $service) }}"
+                       aria-label="View {{ $service->title }}">
+                        @if ($cover)
+                            <img src="{{ $cover->url() }}" alt="{{ $service->title }}" loading="lazy">
+                        @else
+                            <span class="landing-service-placeholder">
+                                <x-category-icon :category="$service->category" :size="42" />
+                            </span>
+                        @endif
+                    </a>
+                    <div class="landing-service-body">
+                        <span class="landing-service-category">
+                            <x-category-icon :category="$service->category" :size="15" />
+                            {{ $service->category->name }}
+                        </span>
+                        <h3><a href="{{ route('services.show', $service) }}">{{ $service->title }}</a></h3>
+                        <p class="landing-service-description">
+                            {{ \Illuminate\Support\Str::limit($service->description, 105) }}
+                        </p>
+                        <div class="landing-service-provider">
+                            @if ($providerPhoto)
+                                <img src="{{ $providerPhoto }}" alt="" loading="lazy">
+                            @else
+                                <span class="landing-service-initials">{{ $providerInitials }}</span>
+                            @endif
+                            <a href="{{ route('providers.show', $service->provider) }}">{{ $service->provider->name }}</a>
+                            <span class="landing-service-location">
+                                <i class="bi bi-geo-alt" aria-hidden="true"></i>{{ $service->location }}
+                            </span>
+                        </div>
+                        <div class="landing-service-footer">
+                            <span class="landing-service-price">{{ $service->formattedPrice() }}</span>
+                            <a class="landing-service-link" href="{{ route('services.show', $service) }}">
+                                View details <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            @endforeach
         </div>
-
-        <!-- Provider 2 -->
-        <div class="provider-card">
-            <div class="provider-image">👨🏾‍🔧</div>
-
-            <span class="provider-category">Home Repairs</span>
-
-            <h3>Fridge & AC repair</h3>
-
-            <p class="provider-name">Kwabena Owusu</p>
-            <p class="provider-location">📍 Adum, Kumasi</p>
-
-            <div class="provider-bottom">
-                <span class="provider-price">From GH₵80</span>
-                <span class="provider-rating">⭐ 4.7 (28)</span>
-            </div>
+    @else
+        <div class="landing-empty">
+            <span class="landing-empty-icon"><i class="bi bi-shop-window" aria-hidden="true"></i></span>
+            <h3>New services are on the way</h3>
+            <p>Check back soon, or browse all services to explore the marketplace.</p>
+            <a href="{{ route('services.index') }}">Browse services <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
-
-        <!-- Provider 3 -->
-        <div class="provider-card">
-            <div class="provider-image">👩🏾‍🏫</div>
-
-            <span class="provider-category">Tutoring</span>
-
-            <h3>WASSCE Maths tutoring</h3>
-
-            <p class="provider-name">Esi Boateng</p>
-            <p class="provider-location">📍 Cape Coast</p>
-
-            <div class="provider-bottom">
-                <span class="provider-price">GH₵60/hour</span>
-                <span class="provider-rating">⭐ 4.8 (19)</span>
-            </div>
-        </div>
-
-        <!-- Provider 4 -->
-        <div class="provider-card">
-            <div class="provider-image">👨🏾‍💻</div>
-
-            <span class="provider-category">Graphic Design</span>
-
-            <h3>Logo & brand design</h3>
-
-            <p class="provider-name">Yaw Asante</p>
-            <p class="provider-location">📍 Remote · Tema</p>
-
-            <div class="provider-bottom">
-                <span class="provider-price">From GH₵300</span>
-                <span class="provider-rating">⭐ 5.0 (12)</span>
-            </div>
-        </div>
-
-    </div>
+    @endif
 </section>
 
-<!-- Recent Opportunities -->
-<section class="opportunities-section" id="opportunities">
+<section class="opportunities-section" aria-labelledby="opportunities-heading">
 
     <div class="section-heading">
         <div>
-            <h2>Recent opportunities</h2>
-            <p>Find jobs, internships and freelance opportunities.</p>
+            <span class="section-kicker">Take your next step</span>
+            <h2 id="opportunities-heading">Recent opportunities</h2>
+            <p>Explore open roles and internships shared by organisations.</p>
         </div>
 
-        <a href="{{ $jobsUrl }}" class="view-all">View all opportunities →</a>
+        <a href="{{ route('opportunities.index') }}" class="view-all">View all opportunities <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
     </div>
 
-    <div class="opportunities-grid">
-
-        <!-- Opportunity 1 -->
-        <div class="opportunity-card">
-
-            <div class="opportunity-top">
-                <span class="opportunity-type">Full-time</span>
-                <span class="opportunity-date">Posted 3 days ago</span>
-            </div>
-
-            <h3>Junior Frontend Developer</h3>
-
-            <p class="company-name">Hubtel</p>
-
-            <p class="opportunity-location">📍 Accra · Hybrid</p>
-
-            <div class="opportunity-footer">
-                <span class="opportunity-deadline">Deadline: 30 Nov 2026</span>
-                <a href="{{ $jobsUrl }}" class="opportunity-link">Browse opportunities →</a>
-            </div>
-
+    @if ($opportunities->isNotEmpty())
+        <div class="opportunities-grid">
+            @foreach ($opportunities as $posting)
+                <article class="opportunity-card">
+                    <div class="opportunity-top">
+                        <span class="opportunity-type">{{ $posting->typeLabel() }}</span>
+                        <span class="opportunity-date">{{ $posting->created_at->diffForHumans() }}</span>
+                    </div>
+                    <h3>{{ $posting->title }}</h3>
+                    <p class="company-name">
+                        {{ $posting->organisation->businessProfile?->organisation_name ?: $posting->organisation->name }}
+                    </p>
+                    <p class="opportunity-location">
+                        <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ $posting->location }}
+                    </p>
+                    @if ($posting->deadline)
+                        <p class="opportunity-deadline mb-3">Apply by {{ $posting->deadline->format('d M Y') }}</p>
+                    @endif
+                    <a href="{{ route('opportunities.show', $posting) }}" class="opportunity-link">
+                        View opportunity <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </article>
+            @endforeach
         </div>
-
-        <!-- Opportunity 2 -->
-        <div class="opportunity-card">
-
-            <div class="opportunity-top">
-                <span class="opportunity-type internship">Internship</span>
-                <span class="opportunity-date">Posted 1 week ago</span>
-            </div>
-
-            <h3>Marketing Intern</h3>
-
-            <p class="company-name">Kasapreko</p>
-
-            <p class="opportunity-location">📍 Accra · On-site</p>
-
-            <div class="opportunity-footer">
-                <span class="opportunity-deadline">Deadline: 5 Dec 2026</span>
-                <a href="{{ $jobsUrl }}" class="opportunity-link">Browse opportunities →</a>
-            </div>
-
+    @else
+        <div class="landing-empty landing-empty--compact">
+            <span class="landing-empty-icon"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+            <h3>No open opportunities right now</h3>
+            <p>New jobs and internships will appear here when organisations publish them.</p>
+            <a href="{{ route('opportunities.index') }}">Explore opportunities <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
-
-        <!-- Opportunity 3 -->
-        <div class="opportunity-card">
-
-            <div class="opportunity-top">
-                <span class="opportunity-type freelance">Freelance</span>
-                <span class="opportunity-date">Posted 2 days ago</span>
-            </div>
-
-            <h3>Freelance Event Photographer</h3>
-
-            <p class="company-name">Bloom Events</p>
-
-            <p class="opportunity-location">📍 Kumasi · On-site</p>
-
-            <div class="opportunity-footer">
-                <span class="opportunity-deadline">Deadline: 20 Dec 2026</span>
-                <a href="{{ $jobsUrl }}" class="opportunity-link">Browse opportunities →</a>
-            </div>
-
-        </div>
-
-    </div>
+    @endif
 </section>
-<!-- Built on Trust -->
-<section class="trust-section" id="community">
+<section class="trust-section" id="about" aria-labelledby="trust-heading">
 
     <div class="trust-heading">
-        <h2>Built on trust</h2>
-        <p>We want every connection on SkillConnect to feel safe and reliable.</p>
+        <span class="section-kicker">Designed for better connections</span>
+        <h2 id="trust-heading">Clear information. Confident next steps.</h2>
+        <p>SkillConnect brings the details that matter into one place.</p>
     </div>
 
     <div class="trust-grid">
 
         <!-- Trust Feature 1 -->
         <div class="trust-card">
-            <div class="trust-icon">⭐</div>
-            <h3>Genuine reviews</h3>
+            <div class="trust-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></div>
+            <h3>Professional profiles</h3>
             <p>
-                Customers can share their experiences to help others
-                make informed decisions when choosing service providers.
+                Review provider profiles, service details and public portfolio work before sending a request.
             </p>
         </div>
 
         <!-- Trust Feature 2 -->
         <div class="trust-card">
-            <div class="trust-icon">🛡️</div>
-            <h3>Report & moderation</h3>
+            <div class="trust-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></div>
+            <h3>Booking clarity</h3>
             <p>
-                Users can report inappropriate behaviour, suspicious
-                accounts or content that violates our community guidelines.
+                Keep booking details and status updates together, from the first request to completion.
             </p>
         </div>
 
         <!-- Trust Feature 3 -->
         <div class="trust-card">
-            <div class="trust-icon">🤝</div>
-            <h3>Clear labels</h3>
+            <div class="trust-icon"><i class="bi bi-eye" aria-hidden="true"></i></div>
+            <h3>Visibility you control</h3>
             <p>
-                Profiles and opportunities provide clear information
-                to help users understand who they are interacting with.
+                Providers choose which portfolio items are public, helping keep private documents private.
             </p>
         </div>
 
@@ -461,16 +427,26 @@
 <section class="cta-section">
 
     <div class="cta-content">
-        <h2>Ready to show what you can do?</h2>
+        <span class="section-kicker">Your next connection is waiting</span>
+        <h2>Ready to take the next step?</h2>
 
         <p>
-            Join SkillConnect and connect your skills to real opportunities.
-            Whether you're offering services or hiring, your next connection starts here.
+            Create a profile, find a service, or explore opportunities from organisations.
+            Start with the path that fits you.
         </p>
 
         <div class="cta-buttons">
-            <a href="{{ route('register') }}" class="cta-primary">Join SkillConnect</a>
-            <a href="{{ route('register', ['account_type' => 'business']) }}" class="cta-secondary">Post a job</a>
+            @auth
+                <a href="{{ route(Auth::user()->homeRouteName()) }}" class="cta-primary">Go to your workspace</a>
+                @if (Auth::user()->isBusiness())
+                    <a href="{{ route('business.jobs.create') }}" class="cta-secondary">Post an opportunity</a>
+                @else
+                    <a href="{{ route('opportunities.index') }}" class="cta-secondary">Explore opportunities</a>
+                @endif
+            @else
+                <a href="{{ route('register') }}" class="cta-primary">Create your account</a>
+                <a href="{{ route('opportunities.index') }}" class="cta-secondary">Explore opportunities</a>
+            @endauth
         </div>
     </div>
 
@@ -478,63 +454,37 @@
 
 <!-- Footer -->
 <footer class="footer-section">
-
     <div class="footer-container">
-
-        <!-- Brand -->
         <div class="footer-brand">
-            <h2>SkillConnect</h2>
-
+            <a class="footer-logo" href="{{ route('landing') }}">SkillConnect</a>
             <p>
                 Connecting Ghana's skills to opportunities.
-                Discover services, find work and grow your business
-                with SkillConnect.
+                Discover services, find work and grow your business with SkillConnect.
             </p>
         </div>
 
-        <!-- Platform -->
         <div class="footer-column">
             <h3>Platform</h3>
             <a href="{{ route('services.index') }}">Find Services</a>
-            <a href="{{ $jobsUrl }}">Find Jobs</a>
+            <a href="{{ route('opportunities.index') }}">Find Jobs</a>
             <a href="{{ route('services.index') }}">Browse Categories</a>
             <a href="#how-it-works">How It Works</a>
         </div>
 
-        <!-- Company -->
         <div class="footer-column">
-            <h3>Company</h3>
-            <a href="#about">About Us</a>
-            <a href="#social-links">Contact Us</a>
-            <a href="#community">Community</a>
+            <h3>About SkillConnect</h3>
+            <a href="#about">Our approach</a>
+            <a href="{{ route('register') }}">Join the platform</a>
+            <span class="footer-note">Community features coming soon</span>
         </div>
-
-        <!-- Legal -->
-        <div class="footer-column">
-            <h3>Legal</h3>
-            <a href="#legal-info">Privacy Policy</a>
-            <a href="#legal-info">Terms of Service</a>
-            <a href="#legal-info">Community Guidelines</a>
-            <p class="footer-note" id="legal-info">Privacy, terms, and community policy pages are being prepared for this project.</p>
-        </div>
-
     </div>
 
-    <!-- Bottom Footer -->
     <div class="footer-bottom">
-
-        <p>© 2026 SkillConnect. All rights reserved.</p>
-
-        <div class="footer-socials" id="social-links">
-            <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Facebook in a new tab">Facebook</a>
-            <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Instagram in a new tab">Instagram</a>
-            <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="Open LinkedIn in a new tab">LinkedIn</a>
-        </div>
-
+        <p>© {{ date('Y') }} SkillConnect. All rights reserved.</p>
+        <p class="footer-note">Privacy and legal information will be published before launch.</p>
     </div>
-
 </footer>
 
-
+<script src="{{ asset('js/landing.js') }}" defer></script>
 </body>
 </html>

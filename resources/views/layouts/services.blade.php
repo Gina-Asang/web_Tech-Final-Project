@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"> {{-- works on phones --}}
+    <script src="{{ asset('js/theme.js') }}"></script>
     <title>@yield('title', 'SkillConnect')</title> {{-- page title, set by each page --}}
 
     {{-- Inter font from Google Fonts --}}
@@ -14,6 +15,8 @@
     {{-- Bootstrap 5 and Bootstrap Icons from a CDN --}}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    {{-- Provider workspaces reuse the customer sidebar's dimensions and responsive styling. --}}
+    <link href="{{ asset('css/customer-dashboard.css') }}" rel="stylesheet">
 
     <style>
         /* ===== Brand colours ===== */
@@ -214,6 +217,7 @@
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            object-fit: cover;
         }
 
         .sc-price { color: var(--sc-teal); font-weight: 800; font-size: 1.1rem; }
@@ -269,81 +273,105 @@
 
     {{-- page-specific styles (added with @push('styles')) --}}
     @stack('styles')
+    <link href="{{ asset('css/theme.css') }}" rel="stylesheet">
 </head>
 <body>
-
-    {{-- top bar --}}
-    <nav class="navbar sc-navbar navbar-dark">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ url('/') }}">
-                <i class="bi bi-people-fill text-gold me-1"></i> SkillConnect
-            </a>
-            {{-- right side of the bar: a flex row so the link and the button sit side by side --}}
-            <div class="d-flex align-items-center gap-3">
-                <a class="nav-link" href="{{ route('services.index') }}">Browse Services</a>
-
-                @if (auth()->check() && auth()->user()->account_type === 'business')
-                {{-- "My services" link: route('my-services.index') becomes /my-services, which runs
-                     ServiceController@myServices and lists ALL of the current user's services (draft, active, paused).
-                     request()->routeIs('my-services.*') is true while we are ON that page, so the link is
-                     shown in bold white (and aria-current tells screen readers "you are here"). --}}
-                <a class="nav-link {{ request()->routeIs('my-services.*') ? 'text-white fw-semibold' : '' }}"
-                   href="{{ route('my-services.index') }}"
-                   @if (request()->routeIs('my-services.*')) aria-current="page" @endif>
-                    My services
-                </a>
-
-                {{-- "Post a service" button: route('services.create') turns the route NAME from
-                     routes/web.php into the real URL (/services/create). Clicking it sends a GET request
-                     to that URL, which runs ServiceController@create and shows the form. --}}
-                <a class="btn btn-teal btn-sm rounded-pill px-3" href="{{ route('services.create') }}">
-                    <i class="bi bi-plus-lg me-1"></i> Post a service
-                </a>
+    @php($isProviderWorkspace = auth()->check() && auth()->user()->offersServices())
+    @php($isWorkspace = $isProviderWorkspace || (auth()->check() && auth()->user()->isBusiness()))
+    @if ($isWorkspace)
+        @include('partials.workspace-header')
+        <div class="customer-workspace">
+            <aside class="offcanvas-lg offcanvas-start customer-sidebar" tabindex="-1"
+                   id="customerSidebar" aria-labelledby="customerSidebarLabel">
+                @include('partials.workspace-sidebar')
+            </aside>
+            <main class="customer-main">
+                @if (session('success'))
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
                 @endif
-            </div>
+                @if (session('info'))
+                    <div class="alert alert-info alert-dismissible fade show" role="status">
+                        {{ session('info') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if (session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if ($errors->has('profile'))
+                    <div class="alert alert-danger" role="alert">{{ $errors->first('profile') }}</div>
+                @endif
+                @yield('content')
+            </main>
         </div>
-    </nav>
+    @else
+        <nav class="navbar sc-navbar navbar-dark">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="{{ url('/') }}">
+                    <i class="bi bi-people-fill text-gold me-1"></i> SkillConnect
+                </a>
+                <div class="d-flex align-items-center gap-3">
+                    @include('partials.theme-toggle', ['themeToggleClass' => 'theme-toggle--on-dark'])
+                    @if (! auth()->check() || ! auth()->user()->offersServices())
+                        <a class="nav-link" href="{{ route('services.index') }}">Browse Services</a>
+                    @endif
 
-    {{-- ===== SUCCESS MESSAGE (shown once, on whichever page we land on) =====
-         After saving, the controller does ->with('success', '...'). That stores the text in the
-         session for exactly ONE next page load (a "flash" message). session('success') reads it here.
-         It is placed in the layout so it works on both the details page and the form page.
-         If there is no message, the @if is false and nothing is shown. --}}
-    @if (session('success'))
-        <div class="container mt-3">
-            {{-- alert-dismissible + the close button lets the user hide it (uses Bootstrap's JS) --}}
-            <div class="alert alert-success alert-dismissible fade show shadow-sm mb-0" role="alert">
-                <i class="bi bi-check-circle-fill me-1"></i>
-                {{-- {{ }} escapes the text, so any HTML inside it is shown as plain text (safe) --}}
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    @if (auth()->check() && auth()->user()->account_type === 'individual')
+                        <a class="nav-link" href="{{ route(auth()->user()->homeRouteName()) }}">Dashboard</a>
+                        <a class="nav-link" href="{{ route('bookings.index') }}">Bookings</a>
+                        <a class="nav-link position-relative" href="{{ route('notifications.index') }}">
+                            Notifications
+                            @php($unreadNotifications = \App\Models\PlatformNotification::where('user_id', auth()->id())->whereNull('read_at')->count())
+                            @if ($unreadNotifications > 0)
+                                <span class="badge bg-danger">{{ $unreadNotifications }}</span>
+                            @endif
+                        </a>
+                    @endif
+                </div>
             </div>
-        </div>
+        </nav>
+
+        @if (session('success'))
+            <div class="container mt-3">
+                <div class="alert alert-success alert-dismissible fade show shadow-sm mb-0" role="alert">
+                    <i class="bi bi-check-circle-fill me-1"></i>{{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        @endif
+        @if (session('info'))
+            <div class="container mt-3">
+                <div class="alert alert-info alert-dismissible fade show shadow-sm mb-0" role="status">
+                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ session('info') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        @endif
+        @if (session('error'))
+            <div class="container mt-3">
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        @endif
+
+        <main>
+            @yield('content')
+        </main>
     @endif
 
-    {{-- ===== ERROR MESSAGE (shown once) =====
-         Works exactly like the success message above, but for actions that were BLOCKED, e.g.
-         ->with('error', 'A draft service cannot be changed to paused...') from ServiceController@updateStatus.
-         Red (alert-danger) so the user notices that nothing was changed. --}}
-    @if (session('error'))
-        <div class="container mt-3">
-            <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-0" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        </div>
-    @endif
-
-    {{-- each page's content goes here --}}
-    <main>
-        @yield('content')
-    </main>
-
-    {{-- Bootstrap's JavaScript (needed for the mobile filter toggle) --}}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @if ($isWorkspace)
+        <script src="{{ asset('js/workspace-sidebar.js') }}"></script>
+    @endif
 
-    {{-- page-specific scripts (added with @push('scripts')) --}}
     @stack('scripts')
 </body>
 </html>

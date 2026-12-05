@@ -3,6 +3,7 @@
 namespace Database\Seeders; // this file lives in the database/seeders folder
 
 use App\Models\Category; // the Category model
+use App\Models\IndividualProfile; // provider capability is stored on the individual profile
 use App\Models\Service; // the Service model
 use App\Models\User; // the User model
 use Illuminate\Database\Seeder; // Laravel's base Seeder class
@@ -33,9 +34,18 @@ class ServiceSeeder extends Seeder
                 [
                     'name' => $provider['name'], // their name
                     'phone' => $provider['phone'], // required by the authentication schema
-                    'account_type' => 'business',
+                    // Service providers are individuals with provider capability,
+                    // not organisations that publish formal job opportunities.
+                    'account_type' => 'individual',
                     'password' => Hash::make('password'), // password is "password"
                 ]
+            );
+
+            // New sample providers must pass the same capability checks as a
+            // provider who selected that role during normal registration.
+            IndividualProfile::firstOrCreate(
+                ['user_id' => $users[$provider['name']]->id],
+                ['offers_services' => true, 'interest_mode' => 'offer_services']
             );
         }
 
@@ -43,7 +53,7 @@ class ServiceSeeder extends Seeder
         $services = [
             [
                 'provider' => 'Akosua Mensah',
-                'category' => 'Hair & Beauty',
+                'category' => 'Beauty & Personal Care',
                 'title' => 'Knotless Braids & Cornrows',
                 'description' => 'Neat knotless braids, cornrows and twists. I can come to your home.',
                 'price_type' => 'starting_from',
@@ -54,7 +64,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Akosua Mensah',
-                'category' => 'Catering & Cooking',
+                'category' => 'Catering & Food',
                 'title' => 'Party Jollof & Small Chops',
                 'description' => 'Jollof, fried rice, kelewele and small chops for parties and events.',
                 'price_type' => 'negotiable',
@@ -65,7 +75,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Akosua Mensah',
-                'category' => 'Tailoring & Fashion',
+                'category' => 'Fashion & Design',
                 'title' => 'Kente & Kaba Sewing',
                 'description' => 'Custom kaba and slit, kente outfits and clothing alterations.',
                 'price_type' => 'starting_from',
@@ -76,7 +86,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Kwabena Owusu',
-                'category' => 'Plumbing',
+                'category' => 'Home & Repairs',
                 'title' => 'Leak & Pipe Repairs',
                 'description' => 'Fixing leaking taps, burst pipes, toilets and blocked drains.',
                 'price_type' => 'fixed',
@@ -87,7 +97,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Kwabena Owusu',
-                'category' => 'Electrical Work',
+                'category' => 'Home & Repairs',
                 'title' => 'House Wiring & Socket Repairs',
                 'description' => 'Installing sockets, lights and ceiling fans, and fixing faulty wiring.',
                 'price_type' => 'hourly',
@@ -98,7 +108,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Kwabena Owusu',
-                'category' => 'Home Repairs',
+                'category' => 'Home & Repairs',
                 'title' => 'Door, Window & Furniture Fixes',
                 'description' => 'Repairing doors, locks, windows and broken furniture.',
                 'price_type' => 'negotiable',
@@ -109,7 +119,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Esi Boateng',
-                'category' => 'Tutoring',
+                'category' => 'Education & Tutoring',
                 'title' => 'WASSCE Maths & Science Tutoring',
                 'description' => 'One-on-one lessons in Core Maths, Elective Maths and Physics.',
                 'price_type' => 'hourly',
@@ -120,7 +130,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Esi Boateng',
-                'category' => 'Accounting & Bookkeeping',
+                'category' => 'Business & Professional Services',
                 'title' => 'Small Business Bookkeeping',
                 'description' => 'Monthly bookkeeping, sales records and GRA tax filing help.',
                 'price_type' => 'fixed',
@@ -131,7 +141,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Yaw Asante',
-                'category' => 'Graphic Design',
+                'category' => 'Other',
                 'title' => 'Logo & Flyer Design',
                 'description' => 'Logos, flyers, posters and social media graphics for your business.',
                 'price_type' => 'starting_from',
@@ -142,7 +152,7 @@ class ServiceSeeder extends Seeder
             ],
             [
                 'provider' => 'Yaw Asante',
-                'category' => 'Photography',
+                'category' => 'Photography & Videography',
                 'title' => 'Event & Portrait Photography',
                 'description' => 'Photos for weddings, birthdays, graduations and portraits.',
                 'price_type' => 'fixed',

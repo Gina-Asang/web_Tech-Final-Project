@@ -6,11 +6,15 @@
 
     <title>Reset Password | SkillConnect</title>
 
+    <script src="{{ asset('js/theme.js') }}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
 </head>
 
 <body>
 
+    @include('partials.theme-toggle', ['themeToggleClass' => 'theme-toggle-floater'])
     <div class="forgot-password-container">
 
         <div class="forgot-password-card">

@@ -152,7 +152,7 @@
                                 @else
                                     {{-- same placeholder as the Browse Services cards: navy for "formal" categories, teal for "informal" --}}
                                     <div class="sc-row-cover sc-card-banner {{ $service->category->type === 'formal' ? 'formal' : 'informal' }}">
-                                        <i class="bi {{ $service->category->icon() }}"></i>
+                                        <x-category-icon :category="$service->category" :size="18" />
                                     </div>
                                 @endif
                             </div>
@@ -167,7 +167,10 @@
                                         <span class="badge sc-status {{ $style['class'] }}">
                                             <i class="bi {{ $style['icon'] }} me-1"></i>{{ ucfirst($service->status) }}
                                         </span>
-                                        <span class="badge sc-badge">{{ $service->category->name }}</span>
+                                        <span class="badge sc-badge d-inline-flex align-items-center gap-1">
+                                            <x-category-icon :category="$service->category" :size="15" />
+                                            {{ $service->category->name }}
+                                        </span>
                                     </div>
 
                                     {{-- title + price --}}

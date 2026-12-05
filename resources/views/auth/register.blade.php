@@ -6,6 +6,8 @@
 
     <title>Join SkillConnect</title>
 
+    <script src="{{ asset('js/theme.js') }}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}">
 
     <style>
@@ -156,10 +158,11 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
 </head>
 
 <body>
-
+    @include('partials.theme-toggle', ['themeToggleClass' => 'theme-toggle-floater'])
     <div class="register-page">
 
         <div class="register-card">
@@ -236,24 +239,29 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="account_type">Account type</label>
+                    <label for="registration_role">Account type</label>
 
-                    <select id="account_type" name="account_type" required>
+                    <select id="registration_role" name="registration_role" required>
                         <option value="">Select account type</option>
 
                         <option value="individual"
-                            {{ old('account_type', request('account_type')) == 'individual' ? 'selected' : '' }}>
-                            Individual
+                            {{ old('registration_role') == 'individual' ? 'selected' : '' }}>
+                            Individual / Customer
+                        </option>
+
+                        <option value="service_provider"
+                            {{ old('registration_role') == 'service_provider' ? 'selected' : '' }}>
+                            Service Provider
                         </option>
 
                         <option value="business"
-                            {{ old('account_type', request('account_type')) == 'business' ? 'selected' : '' }}>
-                            Business
+                            {{ old('registration_role') == 'business' ? 'selected' : '' }}>
+                            Business / Organisation
                         </option>
                     </select>
                 </div>
 
-                {{-- Business-specific fields --}}
+                {{-- Only organisations need to provide an organisation name. --}}
                 <div id="businessFields" class="business-fields">
 
                     <div class="form-group">
@@ -327,12 +335,13 @@
     </div>
 
     <script>
-        const accountType = document.getElementById('account_type');
+        const registrationRole = document.getElementById('registration_role');
         const businessFields = document.getElementById('businessFields');
         const organizationName = document.getElementById('organization_name');
 
+        // Keep the organisation field in step with the selected registration role.
         function toggleBusinessFields() {
-            if (accountType.value === 'business') {
+            if (registrationRole.value === 'business') {
                 businessFields.style.display = 'block';
                 organizationName.required = true;
             } else {
@@ -342,7 +351,7 @@
             }
         }
 
-        accountType.addEventListener('change', toggleBusinessFields);
+        registrationRole.addEventListener('change', toggleBusinessFields);
 
         // Check the selected account type when the page loads
         toggleBusinessFields();

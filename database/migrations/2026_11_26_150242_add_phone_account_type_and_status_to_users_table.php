@@ -6,25 +6,20 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('phone')->unique();
-            $table->enum('account_type', ['individual', 'business']);
+            $table->string('phone')->nullable()->unique();
+            $table->enum('account_type', ['individual', 'business'])
+                  ->default('individual');
             $table->string('status')->default('active');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['phone', 'account_type', 'status']); 
+            $table->dropColumn(['phone', 'account_type', 'status']);
         });
     }
 };

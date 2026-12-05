@@ -9,6 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany; // type for "has many" links
 
 class Service extends Model // Service is linked to the services table
 {
+    public const AVAILABILITY_DAYS = [
+        'mon' => 'Monday',
+        'tue' => 'Tuesday',
+        'wed' => 'Wednesday',
+        'thu' => 'Thursday',
+        'fri' => 'Friday',
+        'sat' => 'Saturday',
+        'sun' => 'Sunday',
+    ];
+
     // columns we can fill in all at once
     protected $fillable = [
         'user_id',      // the provider
@@ -112,5 +122,158 @@ class Service extends Model // Service is linked to the services table
             'hourly' => $amount . ' / hour',
             default => $amount, // fixed
         };
+    }
+
+    /**
+     * Store structured days and hours in the existing availability column.
+     * Its compact JSON value fits the current varchar(255), so no schema change is needed.
+     */
+    public static function encodeAvailability(array $days, string $start, string $end): string
+    {
+        $orderedDays = array_values(array_filter(
+            array_keys(self::AVAILABILITY_DAYS),
+            fn (string $day) => in_array($day, $days, true)
+        ));
+
+        return (string) json_encode([
+            'schema' => 'skillconnect.availability.v1',
+            'days' => $orderedDays,
+            'start' => $start,
+            'end' => $end,
+        ]);
+    }
+
+    /**
+     * Return the form-ready schedule, including a best-effort conversion for old text values.
+     * Unknown legacy text is retained for display instead of being silently discarded.
+     */
+    public function availabilitySchedule(): array
+    {
+        $raw = trim((string) $this->availability);
+        $stored = json_decode($raw, true);
+
+        if (
+            is_array($stored)
+            && ($stored['schema'] ?? null) === 'skillconnect.availability.v1'
+            && is_array($stored['days'] ?? null)
+            && $this->isValidAvailabilityTime((string) ($stored['start'] ?? ''))
+            && $this->isValidAvailabilityTime((string) ($stored['end'] ?? ''))
+            && (string) $stored['start'] < (string) $stored['end']
+        ) {
+            $days = array_values(array_intersect(array_keys(self::AVAILABILITY_DAYS), $stored['days']));
+            if ($days) {
+                return [
+                    'days' => $days,
+                    'start_time' => $stored['start'],
+                    'end_time' => $stored['end'],
+                    'legacy' => null,
+                ];
+            }
+        }
+
+        return $this->parseLegacyAvailability($raw);
+    }
+
+    /**
+     * Show human-readable availability on service cards and details.
+     */
+    public function formattedAvailability(): ?string
+    {
+        if (! filled($this->availability)) {
+            return null;
+        }
+
+        $schedule = $this->availabilitySchedule();
+        if ($schedule['days'] && $schedule['start_time'] && $schedule['end_time']) {
+            $days = array_map(
+                fn (string $day) => self::AVAILABILITY_DAYS[$day],
+                $schedule['days']
+            );
+
+            return implode(', ', $days) . ' · '
+                . $this->formatAvailabilityTime($schedule['start_time'])
+                . ' – '
+                . $this->formatAvailabilityTime($schedule['end_time']);
+        }
+
+        return (string) $this->availability;
+    }
+
+    private function parseLegacyAvailability(string $raw): array
+    {
+        $result = ['days' => [], 'start_time' => '', 'end_time' => '', 'legacy' => $raw ?: null];
+        if ($raw === '') {
+            return $result;
+        }
+
+        $aliases = [
+            'mon' => 'mon', 'monday' => 'mon',
+            'tue' => 'tue', 'tues' => 'tue', 'tuesday' => 'tue',
+            'wed' => 'wed', 'wednesday' => 'wed',
+            'thu' => 'thu', 'thur' => 'thu', 'thurs' => 'thu', 'thursday' => 'thu',
+            'fri' => 'fri', 'friday' => 'fri',
+            'sat' => 'sat', 'saturday' => 'sat',
+            'sun' => 'sun', 'sunday' => 'sun',
+        ];
+        $dayOrder = array_keys(self::AVAILABILITY_DAYS);
+
+        if (preg_match('/\b(mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\s*(?:-|–|to)\s*(mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i', $raw, $range)) {
+            $first = $aliases[mb_strtolower($range[1])] ?? null;
+            $last = $aliases[mb_strtolower($range[2])] ?? null;
+            if ($first !== null && $last !== null) {
+                $firstIndex = array_search($first, $dayOrder, true);
+                $lastIndex = array_search($last, $dayOrder, true);
+                $result['days'] = $lastIndex >= $firstIndex
+                    ? array_slice($dayOrder, $firstIndex, $lastIndex - $firstIndex + 1)
+                    : array_merge(array_slice($dayOrder, $firstIndex), array_slice($dayOrder, 0, $lastIndex + 1));
+            }
+        } else {
+            preg_match_all('/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thur?s?|fri|sat|sun)\b/i', $raw, $matches);
+            foreach ($matches[1] as $token) {
+                $day = $aliases[mb_strtolower($token)] ?? null;
+                if ($day !== null && ! in_array($day, $result['days'], true)) {
+                    $result['days'][] = $day;
+                }
+            }
+            usort($result['days'], fn (string $a, string $b) => array_search($a, $dayOrder, true) <=> array_search($b, $dayOrder, true));
+        }
+
+        if (preg_match_all('/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i', $raw, $times, PREG_SET_ORDER) >= 2 && count($result['days']) > 0) {
+            $normalized = [];
+            foreach (array_slice($times, 0, 2) as $time) {
+                $hour = (int) $time[1];
+                $minute = (int) ($time[2] ?? 0);
+                if ($hour < 1 || $hour > 12 || $minute > 59) {
+                    return $result;
+                }
+                $hour %= 12;
+                if (mb_strtolower($time[3]) === 'pm') {
+                    $hour += 12;
+                }
+                $normalized[] = sprintf('%02d:%02d', $hour, $minute);
+            }
+
+            if ($normalized[0] < $normalized[1]) {
+                $result['start_time'] = $normalized[0];
+                $result['end_time'] = $normalized[1];
+                $result['legacy'] = null;
+            }
+        }
+
+        return $result;
+    }
+
+    private function formatAvailabilityTime(string $time): string
+    {
+        return date('g:i A', strtotime($time));
+    }
+
+    private function isValidAvailabilityTime(string $time): bool
+    {
+        if (! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)) {
+            return false;
+        }
+
+        return true;
     }
 }

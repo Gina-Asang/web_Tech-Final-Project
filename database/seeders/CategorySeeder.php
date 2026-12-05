@@ -1,49 +1,53 @@
 <?php
 
-namespace Database\Seeders; // tells Laravel this file lives in the database/seeders folder
+namespace Database\Seeders;
 
-use App\Models\Category; // brings in the Category model so we can save categories with it
-use Illuminate\Database\Seeder; // brings in Laravel's base Seeder class
+use App\Models\Category;
+use Illuminate\Database\Seeder;
 
-// a seeder fills the database with starting data
+/**
+ * Adds the platform's initial service categories without resetting existing
+ * category names or statuses.
+ *
+ * This seeder is safe to invoke by itself after its migration is approved.
+ * It is not executed during development work in order to protect live data.
+ */
 class CategorySeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
-    public function run(): void // Laravel runs this function when the seeder is called
+    public function run(): void
     {
-        // a list of all the categories we want to add
         $categories = [
-            // Informal & Practical categories
-            ['name' => 'Hair & Beauty', 'type' => 'informal', 'description' => 'Hairdressing, braiding, makeup and nail care.'],
-            ['name' => 'Home Repairs', 'type' => 'informal', 'description' => 'Fixing doors, furniture, walls and general household repairs.'],
-            ['name' => 'Plumbing', 'type' => 'informal', 'description' => 'Fixing leaks, pipes, taps, toilets and drainage.'],
-            ['name' => 'Electrical Work', 'type' => 'informal', 'description' => 'Wiring, sockets, lighting and electrical repairs.'],
-            ['name' => 'Catering & Cooking', 'type' => 'informal', 'description' => 'Cooking meals and catering for events and parties.'],
-            ['name' => 'Tailoring & Fashion', 'type' => 'informal', 'description' => 'Sewing, clothing alterations and custom outfits.'],
-            ['name' => 'Cleaning Services', 'type' => 'informal', 'description' => 'Home, office and deep cleaning services.'],
-
-            // Formal & Professional categories
-            ['name' => 'Graphic Design', 'type' => 'formal', 'description' => 'Logos, posters, branding and digital graphics.'],
-            ['name' => 'Tutoring', 'type' => 'formal', 'description' => 'Lessons and homework help in school and university subjects.'],
-            ['name' => 'Web Development', 'type' => 'formal', 'description' => 'Building and maintaining websites and web apps.'],
-            ['name' => 'Photography', 'type' => 'formal', 'description' => 'Photo shoots for events, portraits and products.'],
-            ['name' => 'Accounting & Bookkeeping', 'type' => 'formal', 'description' => 'Managing finances, records, taxes and bookkeeping.'],
+            ['name' => 'Home & Repairs', 'type' => 'informal', 'description' => 'Home maintenance, repairs and improvement work.', 'icon_name' => 'house'],
+            ['name' => 'Cleaning Services', 'type' => 'informal', 'description' => 'Home, office and specialist cleaning.', 'icon_name' => 'sparkles'],
+            ['name' => 'Beauty & Personal Care', 'type' => 'informal', 'description' => 'Hair, beauty and personal-care services.', 'icon_name' => 'scissors'],
+            ['name' => 'Fashion & Design', 'type' => 'informal', 'description' => 'Fashion design, sewing and clothing alterations.', 'icon_name' => 'shirt'],
+            ['name' => 'Photography & Videography', 'type' => 'formal', 'description' => 'Photography, filming and video production.', 'icon_name' => 'camera'],
+            ['name' => 'Technology & IT', 'type' => 'formal', 'description' => 'Technology support, IT and software services.', 'icon_name' => 'laptop'],
+            ['name' => 'Education & Tutoring', 'type' => 'formal', 'description' => 'Tutoring, lessons and educational support.', 'icon_name' => 'graduation-cap'],
+            ['name' => 'Catering & Food', 'type' => 'informal', 'description' => 'Food preparation, baking and event catering.', 'icon_name' => 'chef-hat'],
+            ['name' => 'Events & Entertainment', 'type' => 'informal', 'description' => 'Event planning, hosting and entertainment.', 'icon_name' => 'calendar-days'],
+            ['name' => 'Transport & Delivery', 'type' => 'informal', 'description' => 'Passenger transport and delivery services.', 'icon_name' => 'truck'],
+            ['name' => 'Automotive Services', 'type' => 'informal', 'description' => 'Vehicle maintenance, repair and related services.', 'icon_name' => 'car'],
+            ['name' => 'Business & Professional Services', 'type' => 'formal', 'description' => 'Business, administrative and professional support.', 'icon_name' => 'briefcase-business'],
+            ['name' => 'Health & Wellness', 'type' => 'formal', 'description' => 'Wellness, fitness and health-related services.', 'icon_name' => 'heart-pulse'],
+            ['name' => 'Other', 'type' => 'informal', 'description' => 'Services that do not fit another listed category.', 'icon_name' => 'shapes'],
         ];
 
-        // go through the list one category at a time
-        foreach ($categories as $category) {
-            // updateOrCreate: if a category with this name already exists, update it;
-            // if not, create it. This stops duplicates if the seeder is run more than once.
-            Category::updateOrCreate(
-                ['name' => $category['name']], // the column used to check if it already exists
-                [
-                    'type' => $category['type'],               // informal or formal
-                    'description' => $category['description'], // the short description
-                    'is_active' => true,                       // make the category visible on the website
-                ]
-            );
+        foreach ($categories as $attributes) {
+            // Look up case-insensitively and insert only when missing. Existing
+            // categories and their activation/approval state are left unchanged.
+            $existing = Category::query()
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($attributes['name'])])
+                ->first();
+
+            if ($existing) {
+                continue;
+            }
+
+            Category::create($attributes + [
+                'is_active' => true,
+                'status' => 'active',
+            ]);
         }
     }
 }

@@ -29,8 +29,5 @@ class DatabaseSeeder extends Seeder
 
         // runs ServiceSeeder, which adds sample providers and services (needs categories first)
         $this->call(ServiceSeeder::class);
-
-        // runs OpportunitySeeder, which adds sample employers, jobs and applications
-        $this->call(OpportunitySeeder::class);
     }
 }

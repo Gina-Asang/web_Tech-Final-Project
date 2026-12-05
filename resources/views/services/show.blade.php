@@ -97,9 +97,11 @@
         @php
             // if the user came from Browse Services, go back to it with their filters; otherwise plain /services
             $previous = url()->previous();
-            $backUrl = parse_url($previous, PHP_URL_PATH) === parse_url(route('services.index'), PHP_URL_PATH)
-                ? $previous
-                : route('services.index');
+            $backUrl = auth()->check() && auth()->user()->offersServices()
+                ? route('my-services.index')
+                : (parse_url($previous, PHP_URL_PATH) === parse_url(route('services.index'), PHP_URL_PATH)
+                    ? $previous
+                    : route('services.index'));
         @endphp
         <a href="{{ $backUrl }}" class="sc-back">
             <i class="bi bi-arrow-left me-1"></i> Back to Browse Services
@@ -128,7 +130,7 @@
                 @else
                     {{-- no photos: same category icon placeholder as the cards --}}
                     <div class="sc-cover sc-card-banner {{ $bannerClass }}">
-                        <i class="bi {{ $service->category->icon() }}"></i>
+                        <x-category-icon :category="$service->category" :size="52" />
                     </div>
                 @endif
 
@@ -159,10 +161,17 @@
                     @endif
 
                     {{-- category badge (links to Browse Services filtered by this category) --}}
-                    <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
-                       class="badge sc-badge text-decoration-none mb-2">
-                        <i class="bi {{ $service->category->icon() }} me-1"></i>{{ $service->category->name }}
-                    </a>
+                    @if (! auth()->check() || ! auth()->user()->offersServices())
+                        <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
+                           class="badge sc-badge text-decoration-none mb-2">
+                            <x-category-icon :category="$service->category" :size="16" class="me-1" />{{ $service->category->name }}
+                        </a>
+                    @else
+                        <span class="badge sc-badge mb-2 d-inline-flex align-items-center gap-1">
+                            <x-category-icon :category="$service->category" :size="16" />
+                            {{ $service->category->name }}
+                        </span>
+                    @endif
 
                     {{-- title --}}
                     <h1 class="h3 fw-bold text-navy mb-0">{{ $service->title }}</h1>
@@ -188,12 +197,12 @@
                         </div>
 
                         {{-- availability (only if the provider filled it in) --}}
-                        @if ($service->availability)
+                        @if ($service->formattedAvailability())
                             <div class="col-sm-6 d-flex gap-3">
                                 <span class="sc-fact-icon"><i class="bi bi-clock-fill"></i></span>
                                 <div>
                                     <div class="small text-muted">Availability</div>
-                                    <div class="fw-semibold text-navy">{{ $service->availability }}</div>
+                                    <div class="fw-semibold text-navy">{{ $service->formattedAvailability() }}</div>
                                 </div>
                             </div>
                         @endif
@@ -241,6 +250,14 @@
                                     It is <strong>{{ $service->status }}</strong>, so customers cannot see it.
                                     Only you can see this preview.
                                 </p>
+                            @elseif ($service->category->status === 'pending')
+                                <p class="small text-muted mb-3">
+                                    This category is pending review. Customers will see the service after the category is approved.
+                                </p>
+                            @elseif ($service->category->status !== 'active' || ! $service->category->is_active)
+                                <p class="small text-muted mb-3">
+                                    This category is inactive, so customers cannot see this service right now.
+                                </p>
                             @endif
 
                             <div class="d-grid gap-2">
@@ -266,18 +283,29 @@
                         {{-- formattedPrice() turns price_type + price into text, e.g. "From GH₵250" or "Negotiable" --}}
                         <p class="sc-price sc-price-lg mb-4">{{ $service->formattedPrice() }}</p>
 
-                        {{-- buttons are disabled until sign-in and requests are built --}}
                         <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-teal btn-lg" disabled>
-                                <i class="bi bi-send me-1"></i> Request Service
-                            </button>
+                            @auth
+                                @if (auth()->user()->account_type === 'individual' && auth()->id() !== $service->user_id)
+                                    <a href="{{ route('bookings.create', $service) }}" class="btn btn-teal btn-lg">
+                                        <i class="bi bi-send me-1"></i> Request Service
+                                    </a>
+                                @elseif (auth()->id() === $service->user_id)
+                                    <a href="{{ route('my-services.index') }}" class="btn btn-outline-teal">Manage your service</a>
+                                @else
+                                    <span class="small text-muted">Only individual accounts can request a service.</span>
+                                @endif
+                            @else
+                                <a href="{{ route('login') }}" class="btn btn-teal btn-lg">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign in to request
+                                </a>
+                            @endauth
                             <button type="button" class="btn btn-outline-teal" disabled>
-                                <i class="bi bi-chat-dots me-1"></i> Message Provider
+                                <i class="bi bi-chat-dots me-1"></i> Messaging coming soon
                             </button>
                         </div>
 
                         <p class="small text-muted text-center mt-3 mb-0">
-                            <i class="bi bi-lock me-1"></i> Sign in to request this service
+                            <i class="bi bi-info-circle me-1"></i> A request is not confirmed until the provider accepts it.
                         </p>
                     </div>
                 </div>
@@ -290,13 +318,20 @@
                         <div class="d-flex align-items-center gap-3">
                             <span class="sc-avatar sc-avatar-lg">{{ $initials }}</span>
                             <div>
-                                <div class="fw-semibold text-navy">{{ $service->provider->name }}</div>
+                                <a href="{{ route('providers.show', $service->provider) }}"
+                                   class="fw-semibold text-navy text-decoration-none">
+                                    {{ $service->provider->name }}
+                                </a>
                                 {{-- users have no location of their own yet, so we show where this service is offered --}}
                                 <div class="small text-muted">
                                     <i class="bi bi-geo-alt-fill text-teal me-1"></i>{{ $service->location }}
                                 </div>
                             </div>
                         </div>
+                        <a href="{{ route('providers.show', $service->provider) }}"
+                           class="btn btn-outline-teal btn-sm w-100 mt-3">
+                            View provider profile and portfolio
+                        </a>
                     </div>
                 </div>
             </div>
@@ -308,10 +343,12 @@
         <section class="mt-5">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2 class="h5 fw-bold text-navy mb-0">Related services</h2>
-                <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
-                   class="small text-teal text-decoration-none fw-semibold">
-                    See all in {{ $service->category->name }} <i class="bi bi-arrow-right"></i>
-                </a>
+                @if (! auth()->check() || ! auth()->user()->offersServices())
+                    <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
+                       class="small text-teal text-decoration-none fw-semibold">
+                        See all in {{ $service->category->name }} <i class="bi bi-arrow-right"></i>
+                    </a>
+                @endif
             </div>
 
             {{-- same cards as Browse Services --}}
