@@ -36,8 +36,10 @@ class LoginController extends Controller
             $request->session()->regenerate();
 
             // If they were stopped at a protected page, return there.
-            // Otherwise open the dashboard that matches their account.
-            return redirect()->intended(route($request->user()->homeRouteName()))
+            // Otherwise individuals land on Browse services; business accounts open their dashboard.
+            $landingRoute = $request->user()->isBusiness() ? $request->user()->homeRouteName() : 'services.index';
+
+            return redirect()->intended(route($landingRoute))
                 ->with('success', 'You have logged in successfully!');
         }
 

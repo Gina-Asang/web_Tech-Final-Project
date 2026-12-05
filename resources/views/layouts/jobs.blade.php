@@ -61,6 +61,20 @@
         .sc-navbar .nav-link { color: rgba(255,255,255,.85); transition: color .2s ease; }
         .sc-navbar .nav-link:hover, .sc-navbar .nav-link.active { color: #fff; }
         .sc-navbar .nav-link.active { font-weight: 600; }
+        /* the user-name <button> that opens the dropdown: a <button> has a grey background and border by default,
+           so remove them; width:100% on phones makes the whole row tappable, auto again on large screens */
+        .sc-navbar .sc-user-toggle { background: none; border: 0; width: 100%; text-align: left; }
+        @media (min-width: 992px) { .sc-navbar .sc-user-toggle { width: auto; } }
+        /* keyboard focus: a clearly visible white outline on the dark bar (Tab key) */
+        .sc-navbar .nav-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: .35rem; }
+        /* the open dropdown: white card, so the dark item text is easy to read on it;
+           the current page's item uses the brand teal instead of Bootstrap's default blue */
+        .sc-navbar .dropdown-menu { border: 0; border-radius: .75rem; padding: .4rem; }
+        .sc-navbar .dropdown-item { border-radius: .5rem; color: #1f2937; }
+        .sc-navbar .dropdown-item:hover, .sc-navbar .dropdown-item:focus { background: var(--sc-teal-light); color: var(--sc-navy); }
+        .sc-navbar .dropdown-item.active { background: var(--sc-teal); color: #fff; }
+        /* on phones the menu sits inside the dark collapsed bar: a little spacing shows it is a sub-menu */
+        @media (max-width: 991.98px) { .sc-navbar .dropdown-menu { margin: .25rem 0 .5rem; } }
 
         /* ===== Hero banner (the dark band at the top of Browse Jobs) ===== */
         .sc-hero {
@@ -190,74 +204,178 @@
 </head>
 <body>
 
-    {{-- ===== TOP BAR =====
-         navbar-expand-lg = show the links in a row on big screens (lg = 992px and wider).
-         On smaller screens the links are hidden behind a ☰ "hamburger" button and drop down when tapped.
-         That is Bootstrap's "collapse" feature; it needs bootstrap.bundle.js at the bottom of this file. --}}
+    {{-- ===== ACTIVE-PAGE CHECKS (PHP block, runs before the navbar is drawn) =====
+         This block sits OUTSIDE the auth/guest sections, so the variable exists for BOTH logged-in users and
+         visitors (a visitor never uses it, but it is never "undefined").
+         $accountActive is true when the current page is one of the pages inside the user dropdown, so the name
+         button is highlighted even while the menu is closed. routeIs() accepts several patterns at once.
+         'business-profile.*' counts as part of My profile.
+         (Do not write the at-sign directive word inside a Blade comment: Blade would treat it as a real block.) --}}
+    @php
+        $accountActive = request()->routeIs('profile.*', 'business-profile.*', 'applications.*', 'my-services.*');
+    @endphp
+
+    {{-- ===== TOP BAR (navigation), same design as layouts/services.blade.php =====
+         navbar-expand-lg = on screens 992px wide or more the links sit in one row; on narrower screens
+                            (phones, tablets) they hide behind a hamburger button and drop down when tapped.
+         sc-navbar = our own class (see the <style> above) that makes the bar navy.
+         navbar-dark = the background is dark, so the hamburger icon is drawn in white.
+         The dropdown and the hamburger need bootstrap.bundle.js, loaded at the bottom of this file. --}}
     <nav class="navbar navbar-expand-lg navbar-dark sc-navbar">
         <div class="container">
+            {{-- the brand (logo + name); url('/') is the home page --}}
             <a class="navbar-brand fw-bold" href="{{ url('/') }}">
                 <i class="bi bi-people-fill text-gold me-1"></i> SkillConnect
             </a>
 
-            {{-- the ☰ button (only visible on phones/tablets). data-bs-target says which part to open --}}
+            {{-- the hamburger button (only visible below 992px).
+                 data-bs-toggle="collapse" + data-bs-target="#jobsNav" = Bootstrap opens/closes the element with id="jobsNav".
+                 aria-* attributes give screen readers the same information. --}}
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#jobsNav"
                     aria-controls="jobsNav" aria-expanded="false" aria-label="Open menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
+            {{-- the part that collapses on phones; its id must match data-bs-target above --}}
             <div class="collapse navbar-collapse" id="jobsNav">
-                {{-- ms-auto pushes the links to the right; on phones they stack in a column --}}
+                {{-- ms-auto = push the list to the right on big screens; align-items-lg-center + gap-lg-2 = tidy row --}}
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
 
-                    {{-- routeIs('jobs.index') is true while we are ON that page, so the link is highlighted --}}
+                    {{-- ----- links shown to EVERYONE ----- --}}
+
+                    {{-- Browse services. routeIs('services.*') is true on any services page, so the link gets the
+                         "active" class (white + bold). aria-current="page" tells screen readers "you are here". --}}
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('jobs.index') ? 'active' : '' }}" href="{{ route('jobs.index') }}">
+                        <a class="nav-link {{ request()->routeIs('services.*') ? 'active' : '' }}"
+                           href="{{ route('services.index') }}"
+                           @if (request()->routeIs('services.*')) aria-current="page" @endif>
+                            Browse services
+                        </a>
+                    </li>
+
+                    {{-- Browse jobs. Highlighted on any jobs.* page. --}}
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('jobs.*') ? 'active' : '' }}"
+                           href="{{ route('jobs.index') }}"
+                           @if (request()->routeIs('jobs.*')) aria-current="page" @endif>
                             Browse jobs
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ route('services.index') }}">Browse services</a>
-                    </li>
 
-                    {{-- @auth ... @endauth = only shown when someone is logged in --}}
+                    {{-- auth ... endauth = only output when a user IS logged in --}}
                     @auth
-                        {{-- links for EMPLOYERS (business accounts) --}}
+                        {{-- Post a service: the main action, so it stays in the bar as a teal pill button.
+                             my-2 adds space above/below on phones; my-lg-0 removes it when the items sit in one row. --}}
+                        {{-- Only business accounts may create services (routes/web.php: account.type:business, others get 403),
+                             so individual accounts do not see this button. --}}
                         @if (auth()->user()->account_type === 'business')
-                            <li class="nav-item">
-                                {{-- highlighted on the dashboard AND on an applicants page (both are "my jobs") --}}
-                                <a class="nav-link {{ request()->routeIs('employer.*', 'jobs.applicants') ? 'active' : '' }}" href="{{ route('employer.dashboard') }}">My jobs</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('jobs.create') }}">
-                                    <i class="bi bi-plus-lg me-1"></i> Post a job
-                                </a>
-                            </li>
-                        @endif
-
-                        {{-- links for JOB SEEKERS (individual accounts) --}}
-                        @if (auth()->user()->account_type === 'individual')
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('applications.*') ? 'active' : '' }}" href="{{ route('applications.index') }}">My applications</a>
-                            </li>
-                        @endif
-
-                        {{-- log out: must be a POST form (with the CSRF token), so another website can't log you out with a simple link --}}
                         <li class="nav-item">
-                            <form method="POST" action="{{ route('logout') }}" class="m-0">
-                                @csrf
-                                <button type="submit" class="nav-link btn btn-link">
-                                    <i class="bi bi-box-arrow-right me-1"></i> Log out
-                                </button>
-                            </form>
+                            <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('services.create') }}">
+                                <i class="bi bi-plus-lg me-1"></i> Post a service
+                            </a>
+                        </li>
+                        @endif
+
+                        {{-- ----- USER DROPDOWN (opens when the user clicks their name) -----
+                             "dropdown" makes this item the positioning parent of the menu. Inside the collapsed phone
+                             menu Bootstrap shows the menu in the normal flow, so it works on phones without extra code. --}}
+                        <li class="nav-item dropdown">
+                            {{-- A <button> (not a link) because it opens a menu instead of navigating: it can be reached
+                                 with Tab and opened with Enter/Space. data-bs-toggle="dropdown" = Bootstrap opens the menu.
+                                 sc-user-toggle removes the default button look (see the <style> above).
+                                 "active" is added when we are on one of the pages listed in the menu. --}}
+                            <button class="nav-link dropdown-toggle sc-user-toggle {{ $accountActive ? 'active' : '' }}"
+                                    type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
+                                {{-- the logged-in user's name; {{ }} escapes it so HTML in a name is shown as plain text --}}
+                                {{ auth()->user()->name }}
+                            </button>
+
+                            {{-- dropdown-menu-lg-end = on large screens the menu's right edge lines up with the button, so it
+                                 does not run off the screen. aria-labelledby links it to the button for screen readers. --}}
+                            <ul class="dropdown-menu dropdown-menu-lg-end shadow" aria-labelledby="userMenu">
+                                {{-- 1. My profile (profile.* and business-profile.* both count as "my profile") --}}
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('profile.*', 'business-profile.*') ? 'active' : '' }}"
+                                       href="{{ route('profile.show') }}"
+                                       @if (request()->routeIs('profile.*', 'business-profile.*')) aria-current="page" @endif>
+                                        <i class="bi bi-person me-2" aria-hidden="true"></i> My profile
+                                    </a>
+                                </li>
+
+                                {{-- 2. My applications (applications.* also covers the apply pages) --}}
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('applications.*') ? 'active' : '' }}"
+                                       href="{{ route('applications.index') }}"
+                                       @if (request()->routeIs('applications.*')) aria-current="page" @endif>
+                                        <i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i> My applications
+                                    </a>
+                                </li>
+
+                                {{-- 3. My services (all of this user's own services) --}}
+                                {{-- Only business accounts have a My services page (individual accounts would get 403), so hide it from them. --}}
+                                @if (auth()->user()->account_type === 'business')
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('my-services.*') ? 'active' : '' }}"
+                                       href="{{ route('my-services.index') }}"
+                                       @if (request()->routeIs('my-services.*')) aria-current="page" @endif>
+                                        <i class="bi bi-briefcase me-2" aria-hidden="true"></i> My services
+                                    </a>
+                                </li>
+                                @endif
+
+                                {{-- Individual accounts can also post and manage their own services. --}}
+                                @if (auth()->user()->account_type === 'individual')
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('services.create') ? 'active' : '' }}"
+                                       href="{{ route('services.create') }}"
+                                       @if (request()->routeIs('services.create')) aria-current="page" @endif>
+                                        <i class="bi bi-plus-lg me-2" aria-hidden="true"></i> Post a service
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ request()->routeIs('my-services.*') ? 'active' : '' }}"
+                                       href="{{ route('my-services.index') }}"
+                                       @if (request()->routeIs('my-services.*')) aria-current="page" @endif>
+                                        <i class="bi bi-briefcase me-2" aria-hidden="true"></i> My services
+                                    </a>
+                                </li>
+                                @endif
+
+                                {{-- thin line separating the page links from the sign-out action --}}
+                                <li><hr class="dropdown-divider"></li>
+
+                                {{-- 4. Sign out. Must be a POST form (not a link): a link is a GET request, so another website
+                                     could trick the browser into following it and log the user out.
+                                     route('logout') = POST /logout. m-0 removes the form's default margin. --}}
+                                <li>
+                                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                        {{-- hidden secret token; without it Laravel answers "419 Page Expired" --}}
+                                        @csrf
+                                        {{-- dropdown-item makes the button look and behave like the links above it --}}
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i> Sign out
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
                     @endauth
 
-                    {{-- @guest ... @endguest = only shown when NOBODY is logged in --}}
+                    {{-- guest ... endguest = only output when NOBODY is logged in --}}
                     @guest
-                        <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Log in</a></li>
+                        {{-- Sign in (highlighted while on the login page) --}}
                         <li class="nav-item">
-                            <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('register') }}">Sign up</a>
+                            <a class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}"
+                               href="{{ route('login') }}"
+                               @if (request()->routeIs('login')) aria-current="page" @endif>
+                                Sign in
+                            </a>
+                        </li>
+
+                        {{-- Join: a teal button so new visitors notice it --}}
+                        <li class="nav-item">
+                            <a class="btn btn-teal btn-sm rounded-pill px-3 my-2 my-lg-0" href="{{ route('register') }}">Join</a>
                         </li>
                     @endguest
                 </ul>

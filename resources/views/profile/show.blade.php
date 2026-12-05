@@ -4,6 +4,41 @@
 
 @section('content')
 <div class="container customer-content">
+    {{-- BACK LINK: takes the user back to the Browse services page.
+         How each part of the link below works:
+           href="{{ route('services.index') }}"
+               -> where the link goes. route() builds the URL from the route's name, so if the URL ever changes
+                  this link still works. 'services.index' is the Browse services page.
+           d-inline-flex
+               -> Bootstrap class. Makes the link only as wide as its content (not the whole row) and lets us
+                  line up the arrow and the text side by side with flexbox.
+           align-items-center
+               -> Bootstrap class. Centres the arrow and the text vertically inside the link.
+           small
+               -> Bootstrap class. Makes the text a little smaller, so the link is quiet and does not compete
+                  with the page heading.
+           text-muted
+               -> Bootstrap class. Soft grey text colour, so the link is small and muted, not eye-catching.
+           text-decoration-none
+               -> Bootstrap class. Removes the underline, so it looks like plain text, not a button.
+           py-2
+               -> Bootstrap class. Adds space above and below the text (padding on the Y axis), which makes
+                  the tappable area taller.
+           mb-2
+               -> Bootstrap class. Adds a small gap under the link, so it does not touch the heading below.
+           style="min-height: 44px;"
+               -> guarantees the tappable area is at least 44px tall. 44px is the usual minimum size for a
+                  finger tap on a phone, so the link is easy to hit and not fiddly.
+           <i class="bi bi-arrow-left me-1" aria-hidden="true">
+               -> the left arrow icon from Bootstrap Icons. me-1 adds a small gap between the arrow and the
+                  text. aria-hidden="true" tells screen readers to skip the icon, because the text already
+                  says where the link goes. --}}
+    <a href="{{ route('services.index') }}"
+       class="d-inline-flex align-items-center small text-muted text-decoration-none py-2 mb-2"
+       style="min-height: 44px;">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Browse services
+    </a>
+
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <p class="small text-teal fw-bold text-uppercase mb-1">My account</p>

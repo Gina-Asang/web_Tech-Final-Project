@@ -105,7 +105,12 @@ class ServiceController extends Controller
         // 'images' is loaded here so each card can show its cover photo. Loading it with with()
         // ("eager loading") gets the images for ALL 9 services in ONE extra query, instead of one
         // query per card (that slow pattern is called the "N+1 problem").
-        $services = Service::with(['provider.individualProfile', 'category', 'images'])
+        // Reviews are eager loaded too (see the comments in show() for how the constraint works),
+        // so each card can show its average rating without running a query per card.
+        $services = Service::with(['provider.individualProfile', 'category', 'images',
+            'reviews' => fn ($query) => $query->visible()->latest(), // only VISIBLE reviews, newest first (hidden ones never leave the database)
+            'reviews.reviewer', // eager load each review's author, so showing names costs 1 query, not 1 per review
+        ])
             ->active()
             ->whereHas('category', $activeCategory)
             ->filter($request->only(self::FILTERS))
@@ -132,15 +137,21 @@ class ServiceController extends Controller
     public function show(int $id)
     {
         // find the service (with its provider, category and images); a missing id gives a 404 page
-        $service = Service::with(['provider.individualProfile', 'category', 'images'])
+        //
+        // Reviews: with() accepts an array. A key => closure pair ('reviews' => fn ...) adds a CONSTRAINT to
+        // that relationship: $query->visible() is the scope in app/Models/Review.php (status = 'visible'),
+        // and latest() sorts newest first. 'reviews.reviewer' (dot notation) then also loads the user who
+        // wrote each review. In total: 1 query for reviews + 1 query for reviewers, however many reviews exist.
+        $service = Service::with(['provider.individualProfile', 'category', 'images',
+            'reviews' => fn ($query) => $query->visible()->latest(), // only VISIBLE reviews, newest first (hidden ones never leave the database)
+            'reviews.reviewer', // eager load each review's author, so showing names costs 1 query, not 1 per review
+        ])
             ->findOrFail($id);
 
-        // Providers may open a service page only from their own workspace.
-        // Return 404 for another owner's listing so the endpoint does not
-        // become a way to discover marketplace content by guessing IDs.
-        if (Auth::user()?->offersServices() && (int) $service->user_id !== (int) Auth::id()) {
-            abort(404);
-        }
+        // The old rule here sent Service Providers a 404 for other people's listings.
+        // It was removed because every individual account, including Service Providers, may now
+        // open any active listing. The checks below (status and category) still protect drafts
+        // and hidden categories, so nobody can see those unless they own the service.
 
         // Is the signed-in account the owner of this service?
         // Used below AND sent to the page, which shows the "Edit service" button only to the owner.
@@ -161,7 +172,11 @@ class ServiceController extends Controller
 
         // up to 3 other active services in the same category, newest first.
         // 'images' is eager loaded so the Related services cards can show their cover photos too.
-        $relatedQuery = Service::with(['provider.individualProfile', 'category', 'images'])
+        // 'reviews' is loaded here as well because the Related services cards show the average rating.
+        $relatedQuery = Service::with(['provider.individualProfile', 'category', 'images',
+            'reviews' => fn ($query) => $query->visible()->latest(), // only VISIBLE reviews, newest first (hidden ones never leave the database)
+            'reviews.reviewer', // eager load each review's author, so showing names costs 1 query, not 1 per review
+        ])
             ->active()
             ->whereHas('category', fn ($query) => $query->active())
             ->where('category_id', $service->category_id)
@@ -169,11 +184,8 @@ class ServiceController extends Controller
             ->latest()
             ->take(3);
 
-        // A provider's own details page must not expose other providers through
-        // its related-list cards. Customers and guests still see marketplace-wide results.
-        if (Auth::user()?->offersServices()) {
-            $relatedQuery->where('user_id', Auth::id());
-        }
+        // The old rule here limited a Service Provider's "Related services" cards to their own listings.
+        // It was removed so Service Providers see the same marketplace-wide related services as everyone else.
 
         $relatedServices = $relatedQuery->get();
 
@@ -972,6 +984,12 @@ class ServiceController extends Controller
             // location: where the provider works. Required text, max 255 (string column).
             'location' => ['required', 'string', 'max:255'],
 
+            // contact_phone: optional number customers can call.
+            //   nullable        -> may be left empty (empty text is stored as NULL)
+            //   max:20          -> the column is varchar(20)
+            //   regex           -> only digits, spaces, + and - are allowed (no letters or other symbols)
+            'contact_phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 +\-]+$/'],
+
             // Availability is stored as compact JSON in the existing varchar(255) column.
             // Validate the structured inputs here so an end time can never precede its start.
             'availability_days' => ['required', 'array', 'min:1'],
@@ -1064,6 +1082,8 @@ class ServiceController extends Controller
             'price.max'               => 'The price is too large.',
             'location.required'       => 'Please enter where you offer this service, e.g. "East Legon, Accra".',
             'location.max'            => 'The location must be 255 characters or fewer.',
+            'contact_phone.max'       => 'The contact phone must be 20 characters or fewer.',
+            'contact_phone.regex'     => 'The contact phone can only contain digits, spaces, + and -.',
             'availability_days.required' => 'Choose at least one day that you are available.',
             'availability_days.array' => 'Choose your available days using the weekday options.',
             'availability_days.min' => 'Choose at least one day that you are available.',
@@ -1107,7 +1127,7 @@ class ServiceController extends Controller
         // (int) makes sure we compare number with number (some database drivers return ids as text, e.g. "3"),
         // and === is a strict comparison so there are no surprising PHP type conversions.
         return $user !== null
-            && $user->offersServices()
+            && $user->account_type === 'individual'
             && $currentUserId !== null
             && (int) $service->user_id === $currentUserId;
     }
