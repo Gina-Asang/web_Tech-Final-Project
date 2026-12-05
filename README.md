@@ -64,3 +64,38 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+
+
+
+
+
+# SkillConnect
+
+A web platform that connects people with skilled service providers and job opportunities. Final project for CS341 Web Technologies.
+
+## Team
+- Janet Danquah Nortey
+- Kelvin Paa Ekow Wilson
+- Olivia Panford - Service marketplace and Reviews
+- Gina Asang Gana
+
+## Built with
+Laravel 12, Blade, Bootstrap 5, JavaScript (Fetch), MariaDB
+
+## How to run
+1. `composer install`
+2. Copy `.env.example` to `.env` and set your database name, username and password
+3. `php artisan key:generate`
+4. `php artisan migrate --seed`
+5. `npm install` then `npm run dev`
+6. `php artisan serve` and open http://127.0.0.1:8000
+
+## Main features
+- Register and log in as an individual, service provider or business
+- Browse, search and filter services; post and manage your own services
+- Optional contact phone number so customers can call you
+- Book services and manage bookings
+- Reviews and star ratings on services
+- Jobs and applications
