@@ -17,48 +17,50 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('individual_profiles', function (Blueprint $table) {
-            $table->string('address')->nullable();
-            $table->string('country')->nullable();
-            $table->text('education')->nullable();
-            $table->text('work_experience')->nullable();
-            $table->string('linkedin_url')->nullable();
-            $table->string('github_url')->nullable();
-            $table->string('portfolio_url')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'address')) $table->string('address')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'country')) $table->string('country')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'education')) $table->text('education')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'work_experience')) $table->text('work_experience')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'linkedin_url')) $table->string('linkedin_url')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'github_url')) $table->string('github_url')->nullable();
+            if (!Schema::hasColumn('individual_profiles', 'portfolio_url')) $table->string('portfolio_url')->nullable();
         });
 
         Schema::table('business_profiles', function (Blueprint $table) {
-            $table->string('address')->nullable();
-            $table->string('website')->nullable();
-            $table->string('linkedin_url')->nullable();
-            $table->string('facebook_url')->nullable();
-            $table->string('instagram_url')->nullable();
-            $table->text('operating_hours')->nullable();
-            $table->unsignedSmallInteger('years_experience')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'address')) $table->string('address')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'website')) $table->string('website')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'linkedin_url')) $table->string('linkedin_url')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'facebook_url')) $table->string('facebook_url')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'instagram_url')) $table->string('instagram_url')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'operating_hours')) $table->text('operating_hours')->nullable();
+            if (!Schema::hasColumn('business_profiles', 'years_experience')) $table->unsignedSmallInteger('years_experience')->nullable();
         });
 
         Schema::table('job_applications', function (Blueprint $table) {
             // These values preserve what the applicant submitted, even if their profile changes later.
-            $table->string('applicant_name')->nullable();
-            $table->string('applicant_email')->nullable();
-            $table->string('applicant_phone', 30)->nullable();
-            $table->string('address')->nullable();
-            $table->string('city')->nullable();
-            $table->string('country')->nullable();
-            $table->string('current_occupation')->nullable();
-            $table->text('education')->nullable();
-            $table->text('work_experience')->nullable();
-            $table->text('skills')->nullable();
-            $table->string('linkedin_url')->nullable();
-            $table->string('github_url')->nullable();
-            $table->string('portfolio_url')->nullable();
-            $table->text('interest_reason')->nullable();
-            $table->text('suitability_reason')->nullable();
-            $table->string('availability')->nullable();
-            $table->string('expected_salary')->nullable();
+            if (!Schema::hasColumn('job_applications', 'applicant_name')) $table->string('applicant_name')->nullable();
+            if (!Schema::hasColumn('job_applications', 'applicant_email')) $table->string('applicant_email')->nullable();
+            if (!Schema::hasColumn('job_applications', 'applicant_phone')) $table->string('applicant_phone', 30)->nullable();
+            if (!Schema::hasColumn('job_applications', 'address')) $table->string('address')->nullable();
+            if (!Schema::hasColumn('job_applications', 'city')) $table->string('city')->nullable();
+            if (!Schema::hasColumn('job_applications', 'country')) $table->string('country')->nullable();
+            if (!Schema::hasColumn('job_applications', 'current_occupation')) $table->string('current_occupation')->nullable();
+            if (!Schema::hasColumn('job_applications', 'education')) $table->text('education')->nullable();
+            if (!Schema::hasColumn('job_applications', 'work_experience')) $table->text('work_experience')->nullable();
+            if (!Schema::hasColumn('job_applications', 'skills')) $table->text('skills')->nullable();
+            if (!Schema::hasColumn('job_applications', 'linkedin_url')) $table->string('linkedin_url')->nullable();
+            if (!Schema::hasColumn('job_applications', 'github_url')) $table->string('github_url')->nullable();
+            if (!Schema::hasColumn('job_applications', 'portfolio_url')) $table->string('portfolio_url')->nullable();
+            if (!Schema::hasColumn('job_applications', 'interest_reason')) $table->text('interest_reason')->nullable();
+            if (!Schema::hasColumn('job_applications', 'suitability_reason')) $table->text('suitability_reason')->nullable();
+            if (!Schema::hasColumn('job_applications', 'availability')) $table->string('availability')->nullable();
+            if (!Schema::hasColumn('job_applications', 'expected_salary')) $table->string('expected_salary')->nullable();
 
             // Keep the original status column for existing integrations and add a separate recruitment stage.
-            $table->string('recruitment_stage')->default('submitted')->index();
-            $table->timestamp('stage_updated_at')->nullable();
+            if (!Schema::hasColumn('job_applications', 'recruitment_stage')) {
+                $table->string('recruitment_stage')->default('submitted')->index();
+            }
+            if (!Schema::hasColumn('job_applications', 'stage_updated_at')) $table->timestamp('stage_updated_at')->nullable();
         });
 
         // Preserve the meaning of applications already reviewed with the legacy status values.
@@ -66,40 +68,46 @@ return new class extends Migration
         DB::table('job_applications')->where('status', 'accepted')->update(['recruitment_stage' => 'selected']);
         DB::table('job_applications')->where('status', 'rejected')->update(['recruitment_stage' => 'unsuccessful']);
 
-        Schema::create('job_application_documents', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
-            $table->string('document_type', 40);
-            $table->string('disk', 40)->default('local');
-            $table->string('path');
-            $table->string('original_name');
-            $table->string('mime_type', 150);
-            $table->unsignedBigInteger('size');
-            $table->timestamps();
+        if (!Schema::hasTable('job_application_documents')) {
+            Schema::create('job_application_documents', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
+                $table->string('document_type', 40);
+                $table->string('disk', 40)->default('local');
+                $table->string('path');
+                $table->string('original_name');
+                $table->string('mime_type', 150);
+                $table->unsignedBigInteger('size');
+                $table->timestamps();
 
-            $table->index(['job_application_id', 'document_type']);
-        });
+                $table->index(['job_application_id', 'document_type'], 'job_app_docs_app_type_idx');
+            });
+        }
 
-        Schema::create('job_application_stage_histories', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('changed_by')->constrained('users')->cascadeOnDelete();
-            $table->string('old_stage', 40)->nullable();
-            $table->string('new_stage', 40);
-            $table->timestamps();
+        if (!Schema::hasTable('job_application_stage_histories')) {
+            Schema::create('job_application_stage_histories', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('changed_by')->constrained('users')->cascadeOnDelete();
+                $table->string('old_stage', 40)->nullable();
+                $table->string('new_stage', 40);
+                $table->timestamps();
 
-            $table->index(['job_application_id', 'created_at']);
-        });
+                $table->index(['job_application_id', 'created_at'], 'job_app_stage_histories_app_created_idx');
+            });
+        }
 
-        Schema::create('job_application_notes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('author_id')->constrained('users')->cascadeOnDelete();
-            $table->text('body');
-            $table->timestamps();
+        if (!Schema::hasTable('job_application_notes')) {
+            Schema::create('job_application_notes', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('author_id')->constrained('users')->cascadeOnDelete();
+                $table->text('body');
+                $table->timestamps();
 
-            $table->index(['job_application_id', 'created_at']);
-        });
+                $table->index(['job_application_id', 'created_at'], 'job_app_notes_app_created_idx');
+            });
+        }
     }
 
     public function down(): void
