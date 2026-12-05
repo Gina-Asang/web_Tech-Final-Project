@@ -11,6 +11,7 @@ use App\Http\Controllers\EmployerDashboardController; // the employer dashboard 
 use App\Http\Controllers\IndividualProfileController;
 use App\Http\Controllers\OpportunityController; // the controller for job pages (Person 3)
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReviewController; // saving reviews written on service pages
 use App\Http\Controllers\ServiceController; // the controller for service pages
 use Illuminate\Support\Facades\Route;
 
@@ -163,6 +164,22 @@ Route::delete('/services/{service}', [ServiceController::class, 'destroy'])
     ->name('services.destroy');
 
 });
+
+// ---------------------------------------------------------------------------
+// SUBMIT A REVIEW
+// ---------------------------------------------------------------------------
+// POST /services/7/reviews -> ReviewController@store : save a new review for service 7.
+// POST because it CREATES a new row in the reviews table. The form on the service page sends it.
+// ->middleware('auth'): this is Laravel's real login check (set up by Person 1). A guest is redirected to
+//   the login page and the review is never saved. Any signed-in account type may use it; WHO may review
+//   WHICH service is decided inside the controller by Review::userCanReview() (one place for the rule).
+// {service} + "Service $service" in the controller = route model binding (Laravel loads service 7, or 404).
+// ->whereNumber('service') only accepts digits. CSRF: the form's @csrf token is checked automatically (419 if missing).
+// Placed outside the business-only group above, because customers (individual accounts) write reviews.
+Route::post('/services/{service}/reviews', [ReviewController::class, 'store'])
+    ->middleware('auth')
+    ->whereNumber('service')
+    ->name('reviews.store');
 
 // Service details page
 // ROUTE ORDER: this GET /services/{id} placeholder route stays LAST among the /services/... GET routes,

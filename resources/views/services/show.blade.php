@@ -68,6 +68,18 @@
     @media (min-width: 992px) {
         .sc-sticky { position: sticky; top: 1.5rem; } /* booking card stays in view on desktop */
     }
+
+    /* ---- Review form star picker ----
+       The radios are visually hidden but stay focusable (keyboard + screen reader friendly).
+       Stars are written 5..1 in the HTML and shown with row-reverse, so the CSS "~" sibling selector
+       can light up the chosen star AND all lower ones. Big tap targets (2.75rem) for phones. */
+    .sc-star-input { display: inline-flex; flex-direction: row-reverse; gap: .15rem; }
+    .sc-star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .sc-star-input label { font-size: 2rem; line-height: 1; color: #cbd5e1; cursor: pointer;
+                           min-width: 2.75rem; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
+    .sc-star-input label:hover, .sc-star-input label:hover ~ label,
+    .sc-star-input input:checked ~ label { color: #f5a524; }
+    .sc-star-input input:focus-visible + label { outline: 2px solid var(--sc-teal); border-radius: .5rem; }
 </style>
 @endpush
 
@@ -201,7 +213,7 @@
                 </div>
             </div>
 
-            {{-- --- Reviews (display only: the form to write a review comes in a later step) --- --}}
+            {{-- --- Reviews: list + the review form (or a note explaining why there is no form) --- --}}
             @php
                 // $service->reviews was eager loaded in ServiceController@show with ONLY the visible reviews,
                 // newest first, and each review's reviewer too (with 'reviews.reviewer').
@@ -211,7 +223,9 @@
                 // average of the rating column, rounded to 1 decimal; 0 when there are no reviews
                 $averageRating = $reviewCount > 0 ? round($reviews->avg('rating'), 1) : 0;
             @endphp
-            <div class="card sc-panel">
+            {{-- id="reviews" is the anchor: the controller redirects to /services/7#reviews so the page scrolls here.
+                 scroll-margin-top keeps it from hiding under a sticky header. --}}
+            <div class="card sc-panel" id="reviews" style="scroll-margin-top: 1rem;">
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold text-navy mb-3">Reviews</h2>
 
@@ -261,6 +275,84 @@
                             <p class="text-muted small mb-0">Reviews from customers will show up here once they have used this service.</p>
                         </div>
                     @endif
+
+                    {{-- ===== WRITE A REVIEW: exactly one of four things is shown ===== --}}
+                    {{-- Auth::user() = the signed-in User or null for a guest.
+                         Review::userHasReviewed() / userCanReview() are the SAME methods the controller uses,
+                         so the page and the server always agree. The server re-checks on submit anyway. --}}
+                    @php
+                        $currentUser = \Illuminate\Support\Facades\Auth::user();
+                        $alreadyReviewed = \App\Models\Review::userHasReviewed($currentUser, $service);
+                    @endphp
+                    <div class="border-top pt-4 mt-4">
+                        <h3 class="h6 fw-bold text-navy mb-3">Leave a review</h3>
+
+                        @if (! $currentUser)
+                            {{-- GUEST: link to login. route('login') = /login (Person 1's route) --}}
+                            <p class="mb-0">
+                                <a href="{{ route('login') }}" class="fw-semibold text-teal">Sign in to leave a review</a>
+                            </p>
+                        @elseif ($isOwner)
+                            {{-- OWNER: $isOwner comes from ServiceController@show() --}}
+                            <p class="text-muted small mb-0">You can't review your own service.</p>
+                        @elseif ($alreadyReviewed)
+                            {{-- ALREADY REVIEWED --}}
+                            <p class="text-muted small mb-0">You've already reviewed this service.</p>
+                        @elseif (\App\Models\Review::userCanReview($currentUser, $service))
+                            {{-- THE FORM. method POST + action = the reviews.store route (/services/7/reviews).
+                                 novalidate is NOT used, so the browser also does basic checks; the server is the real check. --}}
+                            <form method="POST" action="{{ route('reviews.store', $service->id) }}">
+                                @csrf {{-- hidden CSRF token: Laravel rejects the POST (419) without it --}}
+
+                                {{-- STAR RATING: a fieldset + legend groups the radios for screen readers.
+                                     5 radios named "rating"; only one can be chosen. Each radio has a <label for="...">
+                                     with a star and visually-hidden text ("3 stars"), so it is accessible.
+                                     Written 5 -> 1 because the CSS shows them reversed (see .sc-star-input). --}}
+                                <fieldset class="mb-3">
+                                    <legend class="form-label fw-semibold fs-6 mb-1">Your rating</legend>
+                                    <div class="sc-star-input @error('rating') is-invalid @enderror">
+                                        @for ($i = 5; $i >= 1; $i--)
+                                            {{-- old('rating') == $i re-selects the star after a validation error --}}
+                                            <input type="radio" name="rating" id="rating-{{ $i }}" value="{{ $i }}"
+                                                   {{ (int) old('rating') === $i ? 'checked' : '' }} required>
+                                            <label for="rating-{{ $i }}" title="{{ $i }} {{ \Illuminate\Support\Str::plural('star', $i) }}">
+                                                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                                <span class="visually-hidden">{{ $i }} {{ \Illuminate\Support\Str::plural('star', $i) }}</span>
+                                            </label>
+                                        @endfor
+                                    </div>
+                                    {{-- @error prints the validation message; {{ }} escapes it. d-block because the
+                                         .invalid-feedback class is hidden by Bootstrap unless a sibling is .is-invalid --}}
+                                    @error('rating')
+                                        <div class="text-danger small mt-1" role="alert">{{ $message }}</div>
+                                    @enderror
+                                </fieldset>
+
+                                {{-- COMMENT: old('comment') keeps the typed text; {{ }} escapes it (safe from <script>).
+                                     maxlength matches the server rule (1000); the server still enforces it. --}}
+                                <div class="mb-3">
+                                    <label for="comment" class="form-label fw-semibold">Your comment</label>
+                                    <textarea id="comment" name="comment" rows="4" maxlength="1000" required
+                                              class="form-control @error('comment') is-invalid @enderror"
+                                              placeholder="Tell others about your experience">{{ old('comment') }}</textarea>
+                                    @error('comment')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                    <div class="form-text">Up to 1000 characters.</div>
+                                </div>
+
+                                {{-- d-grid + d-sm-inline-block: full-width button on phones, normal width on larger screens --}}
+                                <div class="d-grid d-sm-block">
+                                    <button type="submit" class="btn btn-teal">
+                                        <i class="bi bi-send me-1"></i> Submit review
+                                    </button>
+                                </div>
+                            </form>
+                        @else
+                            {{-- signed in but not allowed for another reason (e.g. the service is not active) --}}
+                            <p class="text-muted small mb-0">You can't review this service right now.</p>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
