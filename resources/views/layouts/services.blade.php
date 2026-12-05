@@ -500,6 +500,24 @@
                                     </li>
                                     @endif
 
+                                    {{-- Individual accounts can also post and manage their own services. --}}
+                                    @if (auth()->user()->account_type === 'individual')
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('services.create') ? 'active' : '' }}"
+                                           href="{{ route('services.create') }}"
+                                           @if (request()->routeIs('services.create')) aria-current="page" @endif>
+                                            <i class="bi bi-plus-lg me-2" aria-hidden="true"></i> Post a service
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('my-services.*') ? 'active' : '' }}"
+                                           href="{{ route('my-services.index') }}"
+                                           @if (request()->routeIs('my-services.*')) aria-current="page" @endif>
+                                            <i class="bi bi-briefcase me-2" aria-hidden="true"></i> My services
+                                        </a>
+                                    </li>
+                                    @endif
+
                                     {{-- A thin line separating the page links from the sign-out action.
                                          role="separator" is not needed: <hr> already means a separator to screen readers. --}}
                                     <li><hr class="dropdown-divider"></li>
