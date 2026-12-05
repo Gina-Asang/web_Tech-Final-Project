@@ -155,8 +155,10 @@ Route::get('/portfolio/{portfolio}/file', [PortfolioFileController::class, 'show
     ->whereNumber('portfolio')
     ->name('portfolio.file');
 
+// Browse services is open to every logged-in or guest visitor, including Service Providers.
+// The old ->middleware('no.provider.browse') line was removed here: it made Service Providers
+// get a 403 error on this page, but the rule now is that every individual account can browse.
 Route::get('/services', [ServiceController::class, 'index'])
-    ->middleware('no.provider.browse')
     ->name('services.index');
 
 // A public provider profile lets customers review professional details and

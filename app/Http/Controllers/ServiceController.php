@@ -148,12 +148,10 @@ class ServiceController extends Controller
         ])
             ->findOrFail($id);
 
-        // Providers may open a service page only from their own workspace.
-        // Return 404 for another owner's listing so the endpoint does not
-        // become a way to discover marketplace content by guessing IDs.
-        if (Auth::user()?->offersServices() && (int) $service->user_id !== (int) Auth::id()) {
-            abort(404);
-        }
+        // The old rule here sent Service Providers a 404 for other people's listings.
+        // It was removed because every individual account, including Service Providers, may now
+        // open any active listing. The checks below (status and category) still protect drafts
+        // and hidden categories, so nobody can see those unless they own the service.
 
         // Is the signed-in account the owner of this service?
         // Used below AND sent to the page, which shows the "Edit service" button only to the owner.
@@ -186,11 +184,8 @@ class ServiceController extends Controller
             ->latest()
             ->take(3);
 
-        // A provider's own details page must not expose other providers through
-        // its related-list cards. Customers and guests still see marketplace-wide results.
-        if (Auth::user()?->offersServices()) {
-            $relatedQuery->where('user_id', Auth::id());
-        }
+        // The old rule here limited a Service Provider's "Related services" cards to their own listings.
+        // It was removed so Service Providers see the same marketplace-wide related services as everyone else.
 
         $relatedServices = $relatedQuery->get();
 

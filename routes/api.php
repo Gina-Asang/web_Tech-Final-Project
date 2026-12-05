@@ -6,11 +6,10 @@ use Illuminate\Support\Facades\Route;
 // Laravel adds "/api" in front of everything in this file
 
 // live search results: GET /api/services
-Route::middleware('no.provider.browse')->group(function () {
-    Route::get('/services', [ServiceController::class, 'index'])->name('api.services.index');
+// The 'no.provider.browse' group was removed: Browse services search must work for Service Providers too,
+// and this live search is what the Browse page calls, so it must not return 403 for them either.
+Route::get('/services', [ServiceController::class, 'index'])->name('api.services.index');
 
-    // Suggestions also reveal listing and provider names, so keep them behind
-    // the same provider browsing restriction as the full search endpoint.
-    Route::get('/services/suggestions', [ServiceController::class, 'suggestions'])
-        ->name('api.services.suggestions');
-});
+// Suggestions (search hints) follow the same rule as the search above: open to everyone.
+Route::get('/services/suggestions', [ServiceController::class, 'suggestions'])
+    ->name('api.services.suggestions');

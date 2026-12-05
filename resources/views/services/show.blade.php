@@ -109,11 +109,14 @@
         @php
             // if the user came from Browse Services, go back to it with their filters; otherwise plain /services
             $previous = url()->previous();
-            $backUrl = auth()->check() && auth()->user()->offersServices()
-                ? route('my-services.index')
-                : (parse_url($previous, PHP_URL_PATH) === parse_url(route('services.index'), PHP_URL_PATH)
-                    ? $previous
-                    : route('services.index'));
+            // CHANGED: the old first branch sent Service Providers to My services. It was removed, because every
+            // individual (providers included) can browse now, so everyone gets the same "go back to Browse" rule below.
+            // parse_url(..., PHP_URL_PATH) takes only the path part (e.g. /services) of a web address.
+            // If the page they came from was Browse services, go back to that exact address (keeps their filters);
+            // otherwise go to the plain Browse services page.
+            $backUrl = parse_url($previous, PHP_URL_PATH) === parse_url(route('services.index'), PHP_URL_PATH)
+                ? $previous
+                : route('services.index');
         @endphp
         <a href="{{ $backUrl }}" class="sc-back">
             <i class="bi bi-arrow-left me-1"></i> Back to Browse Services
@@ -172,18 +175,17 @@
                         </div>
                     @endif
 
-                    {{-- category badge (links to Browse Services filtered by this category) --}}
-                    @if (! auth()->check() || ! auth()->user()->offersServices())
-                        <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
-                           class="badge sc-badge text-decoration-none mb-2">
-                            <x-category-icon :category="$service->category" :size="16" class="me-1" />{{ $service->category->name }}
-                        </a>
-                    @else
-                        <span class="badge sc-badge mb-2 d-inline-flex align-items-center gap-1">
-                            <x-category-icon :category="$service->category" :size="16" />
-                            {{ $service->category->name }}
-                        </span>
-                    @endif
+                    {{-- category badge: a clickable link to Browse services filtered by this category.
+                         CHANGED: this used to sit inside an "if the viewer is NOT a Service Provider" check, and
+                         providers got a plain, non-clickable badge instead. That check and the plain badge were
+                         removed, so every viewer (Service Providers included) gets the same clickable badge.
+                         route('services.index', [...]) builds /services?category_id=N; $service->category->id is the category's number.
+                         class "badge sc-badge" = the small coloured label style; text-decoration-none removes the underline; mb-2 adds a small gap below.
+                         <x-category-icon> draws the category's icon (size 16, me-1 = small gap to its right) and then the category name follows. --}}
+                    <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
+                       class="badge sc-badge text-decoration-none mb-2">
+                        <x-category-icon :category="$service->category" :size="16" class="me-1" />{{ $service->category->name }}
+                    </a>
 
                     {{-- title --}}
                     <h1 class="h3 fw-bold text-navy mb-0">{{ $service->title }}</h1>
@@ -427,14 +429,24 @@
 
                         <div class="d-grid gap-2">
                             @auth
-                                @if (auth()->user()->account_type === 'individual' && auth()->id() !== $service->user_id)
+                                {{-- CHANGED: "! auth()->user()->offersServices()" was added to the first condition.
+                                     Why: Service Providers can now open other people's listings, but booking still refuses them
+                                     (BookingController returns 403). Without this check they would see a Request button that
+                                     only leads to an error page. With it, the button shows only to individuals who are NOT providers
+                                     and are not the owner. Providers viewing someone else's listing fall into the @else note below. --}}
+                                @if (auth()->user()->account_type === 'individual' && ! auth()->user()->offersServices() && auth()->id() !== $service->user_id)
                                     <a href="{{ route('bookings.create', $service) }}" class="btn btn-teal btn-lg">
                                         <i class="bi bi-send me-1"></i> Request Service
                                     </a>
                                 @elseif (auth()->id() === $service->user_id)
                                     <a href="{{ route('my-services.index') }}" class="btn btn-outline-teal">Manage your service</a>
                                 @else
-                                    <span class="small text-muted">Only individual accounts can request a service.</span>
+                                    {{-- CHANGED: the note now depends on who is looking. A Service Provider is also an individual
+                                         account, so the old text ("Only individual accounts...") would have been wrong for them.
+                                         offersServices() is true for providers; the ternary (? :) picks the matching sentence. --}}
+                                    <span class="small text-muted">
+                                        {{ auth()->user()->offersServices() ? 'Service providers cannot request services.' : 'Only individual accounts can request a service.' }}
+                                    </span>
                                 @endif
                             @else
                                 <a href="{{ route('login') }}" class="btn btn-teal btn-lg">
@@ -494,12 +506,15 @@
         <section class="mt-5">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2 class="h5 fw-bold text-navy mb-0">Related services</h2>
-                @if (! auth()->check() || ! auth()->user()->offersServices())
-                    <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
-                       class="small text-teal text-decoration-none fw-semibold">
-                        See all in {{ $service->category->name }} <i class="bi bi-arrow-right"></i>
-                    </a>
-                @endif
+                {{-- "See all in ..." link to Browse services filtered by this category.
+                     CHANGED: it used to be hidden from Service Providers by an "if the viewer is not a provider" check.
+                     That check was removed, so every viewer now sees the link.
+                     small = smaller text; text-teal = the site's teal colour; text-decoration-none = no underline; fw-semibold = slightly bold.
+                     bi-arrow-right = a right arrow icon after the text. --}}
+                <a href="{{ route('services.index', ['category_id' => $service->category->id]) }}"
+                   class="small text-teal text-decoration-none fw-semibold">
+                    See all in {{ $service->category->name }} <i class="bi bi-arrow-right"></i>
+                </a>
             </div>
 
             {{-- same cards as Browse Services --}}
