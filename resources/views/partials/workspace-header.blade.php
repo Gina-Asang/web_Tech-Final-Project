@@ -57,6 +57,9 @@
                     @else
                         <li><a class="dropdown-item" href="{{ route('profile.show') }}"><i class="bi bi-person me-2"></i>My profile</a></li>
                         <li><a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="bi bi-pencil me-2"></i>Edit profile</a></li>
+                        @unless (auth()->user()->offersServices())
+                            <li><a class="dropdown-item" href="{{ route('profile.edit') }}#offers_services"><i class="bi bi-briefcase me-2"></i>Offer a service</a></li>
+                        @endunless
                     @endif
                     <li><hr class="dropdown-divider"></li>
                     <li>

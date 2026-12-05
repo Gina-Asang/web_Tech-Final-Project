@@ -135,6 +135,12 @@ class IndividualProfileController extends Controller
                     }
                 }
 
+                // The checkbox only appears for accounts that do not offer services yet,
+                // and it can only switch the capability on.
+                if ($request->boolean('offers_services')) {
+                    $profileDetails['offers_services'] = true;
+                }
+
                 $profile->fill($profileDetails)->save();
             });
         } catch (Throwable $exception) {
