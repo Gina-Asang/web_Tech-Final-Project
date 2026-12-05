@@ -1,12 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile - SkillConnect</title>
+@extends('layouts.jobs')
+
+{{-- Page title shown in the browser tab (the layout reads it with yield('title')) --}}
+@section('title', 'My Profile - SkillConnect')
+
+@push('styles')
+    {{-- The profile page's own stylesheet (cards, hero, buttons). It used to be linked in this page's own <head>. --}}
     <link rel="stylesheet" href="{{ asset('css/profile.css') }}">
-</head>
-<body>
+    <style>
+        /* profile.css was written for the old hand-made top bar and also styles a class called ".navbar".
+           Bootstrap's navbar uses the same class name, so these rules (two classes = higher priority than
+           profile.css's one class) put the shared navbar back to its normal size and font. */
+        .navbar.sc-navbar { min-height: 0; gap: 0; padding: .5rem 0; font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; }
+    </style>
+@endpush
+
+@section('content')
     @php
         $displayName = $user->name ?: 'SkillConnect member';
         $hasJobsPage = \Illuminate\Support\Facades\Route::has('jobs.index');
@@ -31,34 +39,7 @@
         $completionPercent = (int) round(($completionCount / 5) * 100);
     @endphp
 
-    <header class="navbar">
-        <a class="logo" href="{{ route('services.index') }}" aria-label="SkillConnect home">
-            <span class="logo-icon">S</span><span>SkillConnect</span>
-        </a>
-        <nav aria-label="Main navigation">
-            <a href="{{ route('services.index') }}">Browse services</a>
-            @if ($hasJobsPage)
-                <a href="{{ route('jobs.index') }}">Browse jobs</a>
-            @endif
-            @if ($hasApplicationsPage)
-                <a href="{{ route('applications.index') }}">My applications</a>
-            @endif
-            <a class="nav-current" href="{{ route('profile.show') }}">My profile</a>
-        </nav>
-        <div class="nav-user">
-            <span>{{ $displayName }}</span>
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button class="nav-logout" type="submit">Sign out</button>
-            </form>
-        </div>
-    </header>
-
-    <main class="profile-container">
-        @if (session('success'))
-            <div class="success-message" role="status">{{ session('success') }}</div>
-        @endif
-
+    <div class="profile-container">
         <section class="profile-hero">
             <div class="profile-avatar">
                 @if ($photoUrl)
@@ -205,6 +186,5 @@
         </div>
 
         <p class="privacy-notice">Your profile details are used to help SkillConnect members learn about you.</p>
-    </main>
-</body>
-</html>
+    </div>
+@endsection

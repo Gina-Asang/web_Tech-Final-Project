@@ -1,12 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ optional($profile)->organisation_name ?: 'Business profile' }} - SkillConnect</title>
+@extends('layouts.jobs')
+
+{{-- Page title shown in the browser tab (the layout reads it with yield('title')) --}}
+@section('title', (optional($profile)->organisation_name ?: 'Business profile') . ' - SkillConnect')
+
+@push('styles')
+    {{-- The profile page's own stylesheet (cards, hero, buttons). It used to be linked in this page's own <head>. --}}
     <link rel="stylesheet" href="{{ asset('css/profile.css') }}">
-</head>
-<body>
+    <style>
+        /* profile.css was written for the old hand-made top bar and also styles a class called ".navbar".
+           Bootstrap's navbar uses the same class name, so these rules (two classes = higher priority than
+           profile.css's one class) put the shared navbar back to its normal size and font. */
+        .navbar.sc-navbar { min-height: 0; gap: 0; padding: .5rem 0; font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; }
+    </style>
+@endpush
+
+@section('content')
     @php
         $businessName = optional($profile)->organisation_name ?: $user->name;
         $hasJobsPage = \Illuminate\Support\Facades\Route::has('jobs.index');
@@ -18,37 +26,7 @@
             : null;
     @endphp
 
-    <header class="navbar">
-        <a class="logo" href="{{ route('services.index') }}" aria-label="SkillConnect home">
-            <span class="logo-icon">S</span><span>SkillConnect</span>
-        </a>
-        <nav aria-label="Main navigation">
-            <a href="{{ route('services.index') }}">Browse services</a>
-            <a href="{{ route('my-services.index') }}">My services</a>
-            @if ($hasJobsPage)
-                <a href="{{ route('jobs.index') }}">Browse jobs</a>
-            @endif
-            @if ($hasEmployerDashboard)
-                <a href="{{ route('employer.dashboard') }}">My jobs</a>
-            @endif
-            @if ($hasJobCreatePage)
-                <a href="{{ route('jobs.create') }}">Post a job</a>
-            @endif
-        </nav>
-        <div class="nav-user">
-            <span>{{ $user->name }}</span>
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button class="nav-logout" type="submit">Sign out</button>
-            </form>
-        </div>
-    </header>
-
-    <main class="profile-container">
-        @if (session('success'))
-            <div class="success-message" role="status">{{ session('success') }}</div>
-        @endif
-
+    <div class="profile-container">
         <section class="profile-header business-profile-header">
             <div class="profile-avatar business-logo">
                 @if ($logoUrl)
@@ -147,6 +125,5 @@
         </div>
 
         <p class="privacy-notice">Keep your business details up to date so customers know how to reach you.</p>
-    </main>
-</body>
-</html>
+    </div>
+@endsection
