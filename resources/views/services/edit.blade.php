@@ -528,16 +528,29 @@
 
                         {{-- ----- CONTACT PHONE (optional) -----
                              Saved in services.contact_phone. When filled in, the details page shows a "Call" button. --}}
+                        {{-- one column: col-md-6 = half the row on medium and larger screens, the full row on phones. --}}
                         <div class="col-md-6">
+                            {{-- the label: for="contact_phone" links it to the field with that id, so tapping the label focuses the field; form-label = Bootstrap label look. --}}
                             <label for="contact_phone" class="form-label">Contact phone (optional)</label>
+                            {{-- the phone field. What each attribute does:
+                                   type="tel"        -> a telephone field: phones show the number keypad.
+                                   id / name         -> id lets the label find it; name is what the server reads as 'contact_phone'.
+                                   maxlength="20"    -> the browser stops typing at 20 characters (the same limit as the server rule and the database column).
+                                   inputmode="tel"   -> asks the phone's keyboard to show digits and phone symbols.
+                                   class="form-control ..." -> Bootstrap input look; the error directive adds is-invalid (red border) when validation failed.
+                                   value="old(...)"  -> puts back the previous value after an error, or the saved value on the edit page; the double braces escape it.
+                                   placeholder       -> the grey example shown while the field is empty. This field is optional, so there is no required attribute. --}}
                             <input type="tel" id="contact_phone" name="contact_phone" maxlength="20" inputmode="tel"
+                                   {{-- if the phone failed validation (letters, or too long), show its message below --}}
                                    class="form-control @error('contact_phone') is-invalid @enderror"
                                    value="{{ old('contact_phone', $service->contact_phone) }}" placeholder="e.g. +233 24 123 4567">
                             @error('contact_phone')
+                                {{-- Bootstrap's red error text; it shows because the field above has is-invalid. The message is printed with double braces (escaped). --}}
                                 <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            @enderror {{-- end of the error block: ('contact_phone') --}}
+                            {{-- form-text = small grey help text under the field. --}}
                             <div class="form-text">Customers can call you on this number</div>
-                        </div>
+                        </div> {{-- end of the <div> (col-md-6) --}}
 
                     </div>
                     @include('services.partials.availability-fields')
