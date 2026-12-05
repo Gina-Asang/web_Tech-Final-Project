@@ -14,6 +14,14 @@
     // The controllers load 'images' with with(...), so this does NOT run a new database query per card.
     // If the service has no images, first() returns null and we fall back to the category icon below.
     $cover = $service->images->first();
+
+    // REVIEWS: the controllers eager load ONLY the visible reviews into $service->reviews
+    // (with(['reviews' => fn ... visible()]) in ServiceController), so this is a Collection already in
+    // memory and does NOT run a database query per card.
+    // count() = how many reviews; avg('rating') = the mean of the rating column (null when there are none).
+    // round(..., 1) keeps one decimal, e.g. 4.3. number_format(..., 1) below makes 4 show as "4.0".
+    $reviewCount = $service->reviews->count();
+    $averageRating = $reviewCount > 0 ? round($service->reviews->avg('rating'), 1) : 0;
 @endphp
 
 <div class="col">
@@ -73,6 +81,20 @@
                         GH₵{{ number_format($service->price, 2) }} {{-- fixed price --}}
                 @endswitch
             </p>
+
+            {{-- RATING: only shown when the service has at least one visible review.
+                 With no reviews nothing is printed, so there is no "0.0" and no empty stars.
+                 flex-wrap lets it drop under the price on narrow phone screens. --}}
+            @if ($reviewCount > 0)
+                <div class="d-flex flex-wrap align-items-center gap-1 small mb-3">
+                    {{-- the 5 stars (shared partial); font-size .85rem keeps them small on a card --}}
+                    @include('services.partials.stars', ['rating' => $averageRating, 'size' => '.85rem'])
+                    {{-- the number, e.g. "4.3" --}}
+                    <span class="fw-semibold text-navy">{{ number_format($averageRating, 1) }}</span>
+                    {{-- the count, e.g. "(12)"; plain text, no user input, escaped by {{ }} anyway --}}
+                    <span class="text-muted">({{ $reviewCount }})</span>
+                </div>
+            @endif
 
             {{-- details button: opens this service's details page --}}
             <a href="{{ route('services.show', $service->id) }}" class="btn btn-teal w-100">

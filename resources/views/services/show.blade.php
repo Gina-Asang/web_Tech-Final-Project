@@ -201,16 +201,66 @@
                 </div>
             </div>
 
-            {{-- --- Reviews (empty for now, reviews are not built yet) --- --}}
+            {{-- --- Reviews (display only: the form to write a review comes in a later step) --- --}}
+            @php
+                // $service->reviews was eager loaded in ServiceController@show with ONLY the visible reviews,
+                // newest first, and each review's reviewer too (with 'reviews.reviewer').
+                // So everything below works on data already in memory: no extra database queries.
+                $reviews = $service->reviews;
+                $reviewCount = $reviews->count(); // how many visible reviews
+                // average of the rating column, rounded to 1 decimal; 0 when there are no reviews
+                $averageRating = $reviewCount > 0 ? round($reviews->avg('rating'), 1) : 0;
+            @endphp
             <div class="card sc-panel">
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold text-navy mb-3">Reviews</h2>
 
-                    <div class="text-center py-4">
-                        <div class="sc-empty-icon mb-3"><i class="bi bi-chat-square-heart"></i></div>
-                        <h3 class="h6 fw-bold text-navy">No reviews yet</h3>
-                        <p class="text-muted small mb-0">Reviews from customers will show up here.</p>
-                    </div>
+                    @if ($reviewCount > 0)
+                        {{-- SUMMARY: average number, stars and count. flex-wrap stacks them on small phones. --}}
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                            <span class="display-6 fw-bold text-navy">{{ number_format($averageRating, 1) }}</span>
+                            @include('services.partials.stars', ['rating' => $averageRating, 'size' => '1.25rem'])
+                            {{-- Str::plural picks "review" or "reviews" depending on the number --}}
+                            <span class="text-muted">{{ $reviewCount }} {{ \Illuminate\Support\Str::plural('review', $reviewCount) }}</span>
+                        </div>
+
+                        {{-- LIST: list-unstyled removes bullets; each review is a block with a divider line --}}
+                        <ul class="list-unstyled mb-0">
+                            @foreach ($reviews as $review)
+                                {{-- border-top on every review except the first ($loop->first) --}}
+                                <li class="{{ $loop->first ? '' : 'border-top pt-3 mt-3' }}">
+                                    {{-- name + date on one row; on a narrow phone the date wraps under the name --}}
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                        {{-- {{ }} HTML-escapes the name, so <script> typed by a user is shown as text, not run.
+                                             ?-> (nullsafe) and ?? stop an error if the reviewer account was deleted. --}}
+                                        <span class="fw-semibold text-navy">{{ $review->reviewer?->name ?? 'Former user' }}</span>
+                                        {{-- created_at is a Carbon date; format() prints e.g. "05 Dec 2026" --}}
+                                        <span class="small text-muted">{{ $review->created_at->format('d M Y') }}</span>
+                                    </div>
+
+                                    {{-- this review's own star rating (1 to 5) --}}
+                                    <div class="mb-2">
+                                        @include('services.partials.stars', ['rating' => $review->rating])
+                                    </div>
+
+                                    {{-- the comment may be empty (optional), so only print it when it exists.
+                                         {{ }} escapes it; nl2br(e(...)) would keep line breaks, but we use
+                                         white-space: pre-line instead so we never output raw HTML.
+                                         text-break stops very long words from overflowing on mobile. --}}
+                                    @if ($review->comment)
+                                        <p class="mb-0 text-break" style="white-space: pre-line">{{ $review->comment }}</p>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        {{-- EMPTY STATE: no visible reviews. No average is shown, as asked. --}}
+                        <div class="text-center py-4">
+                            <div class="sc-empty-icon mb-3"><i class="bi bi-chat-square-heart"></i></div>
+                            <h3 class="h6 fw-bold text-navy">No reviews yet</h3>
+                            <p class="text-muted small mb-0">Reviews from customers will show up here once they have used this service.</p>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

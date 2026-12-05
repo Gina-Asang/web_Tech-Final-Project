@@ -100,7 +100,12 @@ class ServiceController extends Controller
         // 'images' is loaded here so each card can show its cover photo. Loading it with with()
         // ("eager loading") gets the images for ALL 9 services in ONE extra query, instead of one
         // query per card (that slow pattern is called the "N+1 problem").
-        $services = Service::with(['provider', 'category', 'images'])
+        // Reviews are eager loaded too (see the comments in show() for how the constraint works),
+        // so each card can show its average rating without running a query per card.
+        $services = Service::with(['provider', 'category', 'images',
+            'reviews' => fn ($query) => $query->visible()->latest(), // only VISIBLE reviews, newest first (hidden ones never leave the database)
+            'reviews.reviewer', // eager load each review's author, so showing names costs 1 query, not 1 per review
+        ])
             ->active()
             ->filter($request->only(self::FILTERS))
             ->sortBy($request->input('sort'))
@@ -123,7 +128,15 @@ class ServiceController extends Controller
     public function show(int $id)
     {
         // find the service (with its provider, category and images); a missing id gives a 404 page
-        $service = Service::with(['provider', 'category', 'images'])
+        //
+        // Reviews: with() accepts an array. A key => closure pair ('reviews' => fn ...) adds a CONSTRAINT to
+        // that relationship: $query->visible() is the scope in app/Models/Review.php (status = 'visible'),
+        // and latest() sorts newest first. 'reviews.reviewer' (dot notation) then also loads the user who
+        // wrote each review. In total: 1 query for reviews + 1 query for reviewers, however many reviews exist.
+        $service = Service::with(['provider', 'category', 'images',
+            'reviews' => fn ($query) => $query->visible()->latest(), // only VISIBLE reviews, newest first (hidden ones never leave the database)
+            'reviews.reviewer', // eager load each review's author, so showing names costs 1 query, not 1 per review
+        ])
             ->findOrFail($id);
 
         // Is the signed-in account the owner of this service?
@@ -139,7 +152,11 @@ class ServiceController extends Controller
 
         // up to 3 other active services in the same category, newest first.
         // 'images' is eager loaded so the Related services cards can show their cover photos too.
-        $relatedServices = Service::with(['provider', 'category', 'images'])
+        // 'reviews' is loaded here as well because the Related services cards show the average rating.
+        $relatedServices = Service::with(['provider', 'category', 'images',
+            'reviews' => fn ($query) => $query->visible()->latest(), // only VISIBLE reviews, newest first (hidden ones never leave the database)
+            'reviews.reviewer', // eager load each review's author, so showing names costs 1 query, not 1 per review
+        ])
             ->active()
             ->where('category_id', $service->category_id)
             ->whereKeyNot($service->id) // leave out the service we are looking at

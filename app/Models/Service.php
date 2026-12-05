@@ -40,6 +40,26 @@ class Service extends Model // Service is linked to the services table
         return $this->hasMany(ServiceImage::class)->orderBy('sort_order'); // lowest sort_order first
     }
 
+    // the reviews written about this service (all of them, visible and hidden)
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class); // uses the service_id column on the reviews table
+    }
+
+    // the average star rating, using only visible reviews; returns 0 when there are none
+    public function averageRating(): float
+    {
+        // visible() is the scope on Review; avg('rating') asks the database for the mean
+        // (float) turns null (no reviews) into 0.0; round(..., 1) gives e.g. 4.3
+        return round((float) $this->reviews()->visible()->avg('rating'), 1);
+    }
+
+    // how many visible reviews this service has (hidden ones are not counted)
+    public function reviewCount(): int
+    {
+        return $this->reviews()->visible()->count(); // COUNT(*) done by the database
+    }
+
     // Service::active() -> only services with status "active"
     public function scopeActive(Builder $query): void
     {
