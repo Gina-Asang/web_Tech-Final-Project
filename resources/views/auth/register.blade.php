@@ -80,6 +80,47 @@
             box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
         }
 
+        /* ===== SHOW / HIDE PASSWORD BUTTON (styles) ===== */
+
+        /* The box that holds one password input AND its eye button together. */
+        .password-wrap {
+            position: relative;      /* makes this box the "anchor": the eye button below is positioned inside it, not inside the whole page */
+        }
+
+        /* Same selector start as the general input rule above, but with .password-wrap added, so this rule is more specific and wins. */
+        .register-form .password-wrap input {
+            padding-right: 52px;     /* the normal padding is 14px; 52px leaves empty room on the right so typed text never runs under the eye button (44px button + 8px gap) */
+        }
+
+        /* The eye button itself. */
+        .password-toggle {
+            position: absolute;      /* takes the button out of the normal flow so it can float on top of the input's right edge */
+            top: 0;                  /* start at the top edge of .password-wrap (the input is the same height as the box) */
+            right: 0;                /* stick to the right edge of the input, so the button sits inside the field */
+            width: 44px;             /* 44px wide: the usual minimum size for a finger tap on a phone */
+            height: 100%;            /* as tall as the input, which is about 46px, so the tap area is at least 44px tall too */
+            min-height: 44px;        /* safety net: never let the button become shorter than 44px, even if the input gets smaller */
+            display: flex;           /* flexbox lets us centre the icon easily */
+            align-items: center;     /* centres the icon up and down */
+            justify-content: center; /* centres the icon left and right */
+            background: transparent; /* no background colour, so the button looks like an icon inside the field, not a separate box */
+            border: none;            /* removes the default grey border of a button */
+            border-radius: 0 8px 8px 0; /* rounds only the right corners (top-right, bottom-right) to match the input's 8px corners, so the focus outline looks neat */
+            color: #6b7280;          /* soft grey icon colour, the same grey as the hint text, so it is quiet but visible */
+            font-size: 18px;         /* makes the eye icon a comfortable size to see */
+            cursor: pointer;         /* shows the pointing hand on desktop so people know it is clickable */
+            padding: 0;              /* removes the default button padding so the 44px width is exactly the tap area */
+        }
+
+        .password-toggle:hover {
+            color: #0f766e;          /* icon turns the site's teal when the mouse is over it, as feedback */
+        }
+
+        .password-toggle:focus-visible {
+            outline: 2px solid #0f766e; /* a teal outline when reached with the Tab key, so keyboard users can see where they are */
+            outline-offset: -2px;       /* draws the outline inside the button, so it is not cut off by the input's edge */
+        }
+
         .register-form small {
             color: #6b7280;
             display: block;
@@ -281,6 +322,10 @@
                 <div class="form-group">
                     <label for="password">Password</label>
 
+                    <!-- PASSWORD BOX (holds the input and its eye button together):
+                         class="password-wrap" -> uses the CSS above: position:relative, so the eye button can sit inside the input's right edge. -->
+                    <div class="password-wrap">
+
                     <input
                         type="password"
                         id="password"
@@ -289,11 +334,38 @@
                         required
                     >
 
+                    <!-- THE EYE BUTTON for the field above. Each line below explains one attribute:
+                         <button>                    -> a real button, so it works with a finger tap, a mouse click and the keyboard (Tab, then Enter or Space).
+                         type="button"               -> IMPORTANT: a button inside a form is a "submit" button by default. type="button" stops it from sending the form when clicked.
+                         class="password-toggle"     -> uses the CSS above: 44px wide, sits at the right edge inside the field, no border or background.
+                         data-target="password"       -> a custom data attribute that stores WHICH input this button controls (its id). The JavaScript at the bottom reads it, so one script serves both buttons.
+                         aria-label="Show password"  -> the name a screen reader reads out, because the button has only an icon and no visible text. The JavaScript changes it to "Hide password" when the password is visible.
+                         aria-pressed="false"        -> tells screen readers if the button is "on" (password visible) or "off". It starts as false because the password starts hidden. The JavaScript keeps it up to date. -->
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-target="password"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                    >
+                        <!-- THE ICON inside the button:
+                             bi              -> the base class of Bootstrap Icons (loaded in the <head>); needed for every icon.
+                             bi-eye          -> the OPEN eye. It means "click to show the password". The JavaScript swaps it for bi-eye-slash (crossed eye) when the password is visible.
+                             aria-hidden="true" -> tells screen readers to ignore the icon, because the button's aria-label already describes it. -->
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+
+                    </div>
+
                     <small>Choose a secure password.</small>
                 </div>
 
                 <div class="form-group">
                     <label for="password_confirmation">Confirm password</label>
+
+                    <!-- PASSWORD BOX (holds the input and its eye button together):
+                         class="password-wrap" -> uses the CSS above: position:relative, so the eye button can sit inside the input's right edge. -->
+                    <div class="password-wrap">
 
                     <input
                         type="password"
@@ -302,6 +374,29 @@
                         placeholder="Enter your password again"
                         required
                     >
+
+                    <!-- THE EYE BUTTON for the field above. Each line below explains one attribute:
+                         <button>                    -> a real button, so it works with a finger tap, a mouse click and the keyboard (Tab, then Enter or Space).
+                         type="button"               -> IMPORTANT: a button inside a form is a "submit" button by default. type="button" stops it from sending the form when clicked.
+                         class="password-toggle"     -> uses the CSS above: 44px wide, sits at the right edge inside the field, no border or background.
+                         data-target="password_confirmation" -> a custom data attribute that stores WHICH input this button controls (its id). The JavaScript at the bottom reads it, so one script serves both buttons.
+                         aria-label="Show password"  -> the name a screen reader reads out, because the button has only an icon and no visible text. The JavaScript changes it to "Hide password" when the password is visible.
+                         aria-pressed="false"        -> tells screen readers if the button is "on" (password visible) or "off". It starts as false because the password starts hidden. The JavaScript keeps it up to date. -->
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-target="password_confirmation"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                    >
+                        <!-- THE ICON inside the button:
+                             bi              -> the base class of Bootstrap Icons (loaded in the <head>); needed for every icon.
+                             bi-eye          -> the OPEN eye. It means "click to show the password". The JavaScript swaps it for bi-eye-slash (crossed eye) when the password is visible.
+                             aria-hidden="true" -> tells screen readers to ignore the icon, because the button's aria-label already describes it. -->
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+
+                    </div>
                 </div>
 
                 <div class="terms-group">
@@ -350,6 +445,44 @@
                 organizationName.value = '';
             }
         }
+
+        // ===== SHOW / HIDE PASSWORD (JavaScript) =====
+
+        // Find EVERY eye button on the page. querySelectorAll returns a list of all elements with the class "password-toggle" (here: 2 buttons).
+        const passwordToggles = document.querySelectorAll('.password-toggle');
+
+        // Go through the list one button at a time. "toggleButton" is the button we are working on in each round.
+        passwordToggles.forEach(function (toggleButton) {
+
+            // Listen for a click on this button. A finger tap on a phone also counts as a click.
+            toggleButton.addEventListener('click', function () {
+
+                // Read the data-target attribute (the id of the input this button controls) and find that input on the page.
+                const passwordInput = document.getElementById(toggleButton.dataset.target);
+
+                // Find the icon (<i>) inside this button, so we can change its picture.
+                const icon = toggleButton.querySelector('i');
+
+                // Is the password hidden right now? An input of type "password" shows dots, so this is true while it is hidden.
+                const isHidden = passwordInput.type === 'password';
+
+                // Switch the input type: if it was hidden, make it "text" (letters visible); if it was visible, make it "password" (dots) again.
+                passwordInput.type = isHidden ? 'text' : 'password';
+
+                // Swap the icon: add bi-eye-slash (crossed eye) when the password is now visible, remove it when hidden again.
+                // The second value of toggle() is true/false: true = add the class, false = remove it.
+                icon.classList.toggle('bi-eye-slash', isHidden);
+
+                // The opposite for the open eye: remove bi-eye while the password is visible, put it back when hidden.
+                icon.classList.toggle('bi-eye', !isHidden);
+
+                // Update the screen-reader name so it describes what the NEXT click will do ("Hide" while visible, "Show" while hidden).
+                toggleButton.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+
+                // Tell screen readers whether the button is "on": true = password is visible now, false = it is hidden.
+                toggleButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+            });
+        });
 
         registrationRole.addEventListener('change', toggleBusinessFields);
 
