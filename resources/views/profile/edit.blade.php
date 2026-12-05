@@ -1,133 +1,220 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit profile - SkillConnect</title>
-    <link rel="stylesheet" href="{{ asset('css/profile.css') }}">
-</head>
-<body>
-    @php
-        $displayName = old('name', $user->name ?: 'SkillConnect member');
-        $photoPath = $profile?->profile_photo;
-        $photoUrl = $photoPath
-            ? (filter_var($photoPath, FILTER_VALIDATE_URL) ? $photoPath : asset('storage/' . ltrim($photoPath, '/')))
-            : null;
-    @endphp
+@extends(auth()->user()->offersServices() ? 'layouts.services' : 'layouts.customer')
 
-    <header class="navbar">
-        <a class="logo" href="{{ route('services.index') }}" aria-label="SkillConnect home">
-            <span class="logo-icon">S</span><span>SkillConnect</span>
-        </a>
-        <nav aria-label="Main navigation">
-            <a href="{{ route('services.index') }}">Browse services</a>
-            <a class="nav-current" href="{{ route('profile.show') }}">My profile</a>
-        </nav>
-        <a class="nav-back" href="{{ route('profile.show') }}">Back to profile</a>
-    </header>
+@section('title', 'Edit My Profile | SkillConnect')
 
-    <main class="edit-page">
-        <div class="edit-page-heading">
-            <div>
-                <p class="eyebrow">YOUR ACCOUNT</p>
-                <h1>Edit your profile</h1>
-                <p>Share the details that help people understand who you are and what you do.</p>
-            </div>
-            <a href="{{ route('profile.show') }}" class="button button-secondary">Cancel</a>
+@section('content')
+<div class="container customer-content">
+    <div class="mb-4">
+        <p class="small text-teal fw-bold text-uppercase mb-1">My account</p>
+        <h1 class="h2 fw-bold text-navy mb-1">Edit your profile</h1>
+        <p class="text-muted mb-0">
+            {{ auth()->user()->offersServices()
+                ? 'Keep your contact details and professional profile up to date.'
+                : 'Keep your contact details and personal introduction up to date.' }}
+        </p>
+    </div>
+
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <p class="fw-semibold mb-1">Please review the highlighted information.</p>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
+    @endif
 
-        @if ($errors->any())
-            <div class="form-alert" role="alert">
-                <strong>Please check the details below.</strong>
-                <ul>
-                    @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-                </ul>
-            </div>
-        @endif
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card surface-card border-0">
+                <div class="card-body p-4 p-md-5">
+                    <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        @method('PUT')
 
-        <div class="edit-profile-layout">
-            <aside class="edit-sidebar">
-                <p class="sidebar-label">PROFILE SETTINGS</p>
-                <a class="sidebar-link is-active" href="#basic-information"><span>01</span> Basic information</a>
-                <a class="sidebar-link" href="#about-you"><span>02</span> About you</a>
-                <a class="sidebar-link" href="#your-interests"><span>03</span> Your interests</a>
-                <div class="sidebar-help"><span aria-hidden="true">✦</span><p>Your profile is only as complete as the details you choose to share.</p></div>
-            </aside>
-
-            <form class="edit-profile-form" action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                @method('PUT')
-
-                <section class="edit-form-card" id="basic-information">
-                    <div class="form-card-heading">
-                        <div><p class="eyebrow">START HERE</p><h2>Basic information</h2><p>Keep your name and professional introduction up to date.</p></div>
-                    </div>
-                    <div class="avatar-upload-row">
-                        <div class="profile-avatar edit-avatar">
-                            @if ($photoUrl)<img src="{{ $photoUrl }}" alt="Current profile photo">@else<span>{{ mb_strtoupper(mb_substr($displayName, 0, 1)) }}</span>@endif
+                        <div class="mb-4">
+                            <h2 class="h5 fw-bold text-navy mb-1">Personal information</h2>
+                            <p class="small text-muted mb-0">Your profile photo is optional and can be changed at any time.</p>
                         </div>
-                        <div class="upload-copy">
-                            <label for="profile_photo">Profile photo</label>
-                            <p>Choose a JPG, PNG, or WebP image up to 2 MB.</p>
-                            <input type="file" name="profile_photo" id="profile_photo" accept=".jpg,.jpeg,.png,.webp,image/*">
-                            @error('profile_photo')<span class="field-error">{{ $message }}</span>@enderror
-                        </div>
-                    </div>
 
-                    <div class="form-grid">
-                        <div class="profile-form-group">
-                            <label for="name">Full name <span class="required-mark">*</span></label>
-                            <input type="text" name="name" id="name" value="{{ old('name', $user->name) }}" autocomplete="name" required maxlength="255">
-                            @error('name')<span class="field-error">{{ $message }}</span>@enderror
+                        {{-- The picture uses the existing profile_photo column and public storage disk. --}}
+                        @php($savedPhotoUrl = $profile?->photoUrl())
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                            <div class="profile-photo-preview">
+                                <img id="profilePhotoPreview"
+                                     src="{{ $savedPhotoUrl ?? '' }}"
+                                     data-saved-photo="{{ $savedPhotoUrl ?? '' }}"
+                                     alt="Profile picture preview"
+                                     class="{{ $savedPhotoUrl ? '' : 'd-none' }}">
+                                <span id="profilePhotoFallback"
+                                      class="profile-avatar {{ $savedPhotoUrl ? 'd-none' : '' }}"
+                                      style="width: 112px; height: 112px;">
+                                    {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
+                                </span>
+                            </div>
+                            <div>
+                                <label for="profilePhotoInput" class="form-label fw-semibold text-navy mb-1">Profile picture <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="file" class="form-control" id="profilePhotoInput" name="profile_photo"
+                                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                                <div class="form-text">JPG, PNG or WEBP, up to 5 MB.</div>
+                                @error('profile_photo')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                @if ($savedPhotoUrl)
+                                    <div class="form-check mt-2">
+                                        <input class="form-check-input" type="checkbox" value="1"
+                                               id="removeProfilePhoto" name="remove_profile_photo">
+                                        <label class="form-check-label small" for="removeProfilePhoto">Remove current picture</label>
+                                    </div>
+                                @endif
+                            </div>
                         </div>
-                        <div class="profile-form-group">
-                            <label for="headline">Professional headline</label>
-                            <input type="text" name="headline" id="headline" value="{{ old('headline', $profile?->headline) }}" placeholder="e.g. Freelance graphic designer" maxlength="255">
-                            <span class="field-help">A short line that describes your work.</span>
-                            @error('headline')<span class="field-error">{{ $message }}</span>@enderror
+
+                        <div class="row g-3">
+                            @unless ($extendedProfileAvailable)
+                                <div class="col-12">
+                                    <div class="alert alert-info mb-0" role="status">
+                                        Address, education, work history and social profile fields will be available after the pending profile schema update.
+                                    </div>
+                                </div>
+                            @endunless
+                            <div class="col-md-6">
+                                <label for="name" class="form-label fw-semibold">Full name</label>
+                                <input type="text" class="form-control" id="name" name="name"
+                                       value="{{ old('name', $user->name) }}" maxlength="255" required>
+                                @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label fw-semibold">Email address</label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ old('email', $user->email) }}" maxlength="255" required>
+                                @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label fw-semibold">Phone number</label>
+                                <input type="tel" class="form-control" id="phone" name="phone"
+                                       value="{{ old('phone', $user->phone) }}" maxlength="20" required>
+                                @error('phone')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="location" class="form-label fw-semibold">Location</label>
+                                <input type="text" class="form-control" id="location" name="location"
+                                       value="{{ old('location', $profile?->location) }}" maxlength="255"
+                                       placeholder="City or town">
+                                @error('location')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
+                            @if ($extendedProfileAvailable)
+                                <div class="col-md-6">
+                                    <label for="country" class="form-label fw-semibold">Country</label>
+                                    <input type="text" class="form-control" id="country" name="country"
+                                           value="{{ old('country', $profile?->country) }}" maxlength="100">
+                                    @error('country')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-12">
+                                    <label for="address" class="form-label fw-semibold">Street address <span class="text-muted fw-normal">(optional)</span></label>
+                                    <input type="text" class="form-control" id="address" name="address"
+                                           value="{{ old('address', $profile?->address) }}" maxlength="255">
+                                    @error('address')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                </div>
+                            @endif
+                            <div class="col-12">
+                                <label for="headline" class="form-label fw-semibold">
+                                    {{ auth()->user()->offersServices() ? 'Professional title' : 'Current occupation' }}
+                                </label>
+                                <input type="text" class="form-control" id="headline" name="headline"
+                                       value="{{ old('headline', $profile?->headline) }}" maxlength="255"
+                                       placeholder="{{ auth()->user()->offersServices() ? 'For example, Freelance Graphic Designer' : 'For example, Student or Marketing Assistant' }}">
+                                @error('headline')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12">
+                                <label for="skills" class="form-label fw-semibold">Skills and areas of expertise</label>
+                                <textarea class="form-control" id="skills" name="skills" rows="3" maxlength="3000"
+                                          placeholder="Separate skills with commas or put each on a new line.">{{ old('skills', $profile?->skills) }}</textarea>
+                                @error('skills')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
+                            @if ($extendedProfileAvailable)
+                                <div class="col-md-6">
+                                    <label for="education" class="form-label fw-semibold">Education and qualifications</label>
+                                    <textarea class="form-control" id="education" name="education" rows="4" maxlength="5000">{{ old('education', $profile?->education) }}</textarea>
+                                    @error('education')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="work_experience" class="form-label fw-semibold">Work experience</label>
+                                    <textarea class="form-control" id="work_experience" name="work_experience" rows="4" maxlength="8000">{{ old('work_experience', $profile?->work_experience) }}</textarea>
+                                    @error('work_experience')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                </div>
+                                @foreach (['linkedin_url' => 'LinkedIn', 'github_url' => 'GitHub', 'portfolio_url' => 'Portfolio website'] as $field => $label)
+                                    <div class="col-md-4">
+                                        <label for="{{ $field }}" class="form-label fw-semibold">{{ $label }} <span class="text-muted fw-normal">(optional)</span></label>
+                                        <input type="url" class="form-control" id="{{ $field }}" name="{{ $field }}"
+                                               value="{{ old($field, $profile?->{$field}) }}" placeholder="https://">
+                                        @error($field)<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                    </div>
+                                @endforeach
+                            @endif
+                            <div class="col-12">
+                                <label for="about" class="form-label fw-semibold">
+                                    {{ auth()->user()->offersServices() ? 'Professional biography' : 'About me' }}
+                                </label>
+                                <textarea class="form-control" id="about" name="about" rows="5" maxlength="1500"
+                                          placeholder="Write a short introduction.">{{ old('about', $profile?->about) }}</textarea>
+                                <div class="form-text">
+                                    {{ auth()->user()->offersServices()
+                                        ? 'Describe your professional experience and the work you offer.'
+                                        : 'A short introduction helps other members understand who you are.' }}
+                                </div>
+                                @error('about')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                            </div>
                         </div>
-                        <div class="profile-form-group form-grid-wide">
-                            <label for="location">Location</label>
-                            <input type="text" name="location" id="location" value="{{ old('location', $profile?->location) }}" placeholder="e.g. Kumasi, Ghana" maxlength="255">
-                            @error('location')<span class="field-error">{{ $message }}</span>@enderror
+
+                        <hr class="my-4">
+                        <h2 class="h5 fw-bold text-navy">Change password <span class="text-muted fw-normal">(optional)</span></h2>
+                        <p class="small text-muted">To change your password, enter your current password and confirm a new one.</p>
+                        <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label for="current_password" class="form-label fw-semibold">Current password</label>
+                                    <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password">
+                                    @error('current_password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="new_password" class="form-label fw-semibold">New password</label>
+                                    <input type="password" id="new_password" name="new_password" class="form-control" autocomplete="new-password">
+                                    @error('new_password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="new_password_confirmation" class="form-label fw-semibold">Confirm new password</label>
+                                    <input type="password" id="new_password_confirmation" name="new_password_confirmation" class="form-control" autocomplete="new-password">
+                                </div>
                         </div>
-                    </div>
-                </section>
 
-                <section class="edit-form-card" id="about-you">
-                    <div class="form-card-heading">
-                        <div><p class="eyebrow">YOUR STORY</p><h2>About you</h2><p>What would you like other SkillConnect members to know?</p></div>
-                    </div>
-                    <div class="profile-form-group">
-                        <label for="about">Introduction</label>
-                        <textarea name="about" id="about" rows="6" maxlength="2000" placeholder="Share your experience, strengths, or the kind of work you enjoy.">{{ old('about', $profile?->about) }}</textarea>
-                        <span class="field-help">Up to 2,000 characters.</span>
-                        @error('about')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-                </section>
-
-                <section class="edit-form-card" id="your-interests">
-                    <div class="form-card-heading">
-                        <div><p class="eyebrow">YOUR DIRECTION</p><h2>Your interests</h2><p>Choose what you want to use SkillConnect for.</p></div>
-                    </div>
-                    <div class="profile-form-group">
-                        <label for="interest_mode">I am interested in</label>
-                        <select name="interest_mode" id="interest_mode">
-                            <option value="">Choose an option</option>
-                            <option value="offer_services" {{ old('interest_mode', $profile?->interest_mode) === 'offer_services' ? 'selected' : '' }}>Offering my services</option>
-                            <option value="find_employment" {{ old('interest_mode', $profile?->interest_mode) === 'find_employment' ? 'selected' : '' }}>Finding employment</option>
-                            <option value="both" {{ old('interest_mode', $profile?->interest_mode) === 'both' ? 'selected' : '' }}>Both</option>
-                        </select>
-                        @error('interest_mode')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-                </section>
-
-                <div class="edit-form-actions">
-                    <a href="{{ route('profile.show') }}" class="button button-secondary">Cancel</a>
-                    <button type="submit" class="button button-primary">Save changes</button>
+                        <div class="d-flex flex-wrap gap-2 mt-4">
+                            <button type="submit" class="btn btn-teal px-4">
+                                <i class="bi bi-check2 me-1"></i>Save changes
+                            </button>
+                            <a href="{{ route('profile.show') }}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
                 </div>
-            </form>
+            </section>
         </div>
-    </main>
-</body>
-</html>
+
+        <div class="col-lg-4">
+            <section class="surface-card p-4">
+                <h2 class="h6 fw-bold text-navy">Profile completion</h2>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted">Your profile</span>
+                    <strong class="text-teal">{{ $profileCompletion }}%</strong>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Profile completion"
+                     aria-valuenow="{{ $profileCompletion }}" aria-valuemin="0" aria-valuemax="100" style="height: 8px;">
+                    <div class="progress-bar" style="width: {{ $profileCompletion }}%"></div>
+                </div>
+                <p class="small text-muted mt-3 mb-0">Your picture is optional and does not affect this score.</p>
+            </section>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="{{ asset('js/customer-profile.js') }}"></script>
+@endpush

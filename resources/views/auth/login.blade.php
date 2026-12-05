@@ -4,12 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | SkillConnect</title>
+    <script src="{{ asset('js/theme.js') }}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
 
 </head>
 
 <body>
 
+    @include('partials.theme-toggle', ['themeToggleClass' => 'theme-toggle-floater'])
     <div class="login-container">
 
         <h1>Welcome Back!</h1>

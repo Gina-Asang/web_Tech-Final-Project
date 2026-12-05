@@ -19,8 +19,9 @@ class ServiceController extends Controller
         // same query as the web page, so results always match.
         // 'images' is eager loaded so each live-search card can show its cover photo
         // (the cards are built by the same Blade partial as the page, see 'html' below).
-        $services = Service::with(['provider', 'category', 'images'])
+        $services = Service::with(['provider.individualProfile', 'category', 'images'])
             ->active()
+            ->whereHas('category', fn ($query) => $query->active())
             ->filter($request->only(WebServiceController::FILTERS))
             ->sortBy($request->input('sort'))
             ->paginate(9)
@@ -37,7 +38,7 @@ class ServiceController extends Controller
                 'id' => $service->id,
                 'title' => $service->title,
                 'location' => $service->location,
-                'availability' => $service->availability,
+                'availability' => $service->formattedAvailability(),
                 'price_type' => $service->price_type,
                 'price' => $service->price,
                 'url' => route('services.show', $service->id), // link to the details page
@@ -49,11 +50,13 @@ class ServiceController extends Controller
                     'id' => $service->category->id,
                     'name' => $service->category->name,
                     'type' => $service->category->type,
-                    'icon' => $service->category->icon(),
+                    'icon' => $service->category->iconIdentifier(),
+                    'icon_name' => $service->category->iconIdentifier(),
                 ],
                 'provider' => [
                     'id' => $service->provider->id,
                     'name' => $service->provider->name,
+                    'profile_photo' => $service->provider->individualProfile?->photoUrl(),
                 ],
             ]),
 
@@ -74,14 +77,19 @@ class ServiceController extends Controller
         }
 
         // up to 2 matching category names
-        $categories = Category::where('is_active', true)
+        $categories = Category::active()
             ->where('name', 'like', "%{$q}%")
             ->orderBy('name')
             ->limit(2)
             ->pluck('name');
 
         // up to 2 matching provider names (only people with an active service)
-        $providers = User::whereIn('id', Service::active()->select('user_id'))
+        $providers = User::whereIn(
+            'id',
+            Service::active()
+                ->whereHas('category', fn ($query) => $query->active())
+                ->select('user_id')
+        )
             ->where('name', 'like', "%{$q}%")
             ->orderBy('name')
             ->limit(2)
@@ -89,6 +97,7 @@ class ServiceController extends Controller
 
         // fill the rest (up to 6 total) with matching service titles
         $titles = Service::active()
+            ->whereHas('category', fn ($query) => $query->active())
             ->where('title', 'like', "%{$q}%")
             ->distinct()
             ->orderBy('title')

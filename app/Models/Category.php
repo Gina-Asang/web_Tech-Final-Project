@@ -3,44 +3,68 @@
 namespace App\Models; // tells Laravel this file lives in the App\Models folder
 
 use Illuminate\Database\Eloquent\Model; // brings in Laravel's base Model class
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany; // type for "has many" links
 
 class Category extends Model // Category is a model linked to the "categories" table
 {
-    // $fillable lists the columns we are allowed to fill in all at once (e.g. Category::create([...]))
-    // any column not listed here is protected and will be ignored
+    // These are the category fields that may be assigned from validated data.
     protected $fillable = [
-        'name',        // the category name, e.g. Plumbing
-        'type',        // informal or formal
-        'description', // a short sentence describing the category
-        'is_active',   // true = shown on the website, false = hidden
+        'name',
+        'type',
+        'description',
+        'is_active',
+        'status',
+        'icon_name',
     ];
 
-    // a Bootstrap Icons name for each category (used on the cards and chips)
-    public const ICONS = [
-        'Hair & Beauty'            => 'bi-scissors',
-        'Home Repairs'             => 'bi-hammer',
-        'Plumbing'                 => 'bi-droplet-half',
-        'Electrical Work'          => 'bi-lightning-charge',
-        'Catering & Cooking'       => 'bi-egg-fried',
-        'Tailoring & Fashion'      => 'bi-rulers',
-        'Cleaning Services'        => 'bi-stars',
-        'Graphic Design'           => 'bi-palette',
-        'Tutoring'                 => 'bi-mortarboard',
-        'Web Development'          => 'bi-code-slash',
-        'Photography'              => 'bi-camera',
-        'Accounting & Bookkeeping' => 'bi-calculator',
+    public const ICON_NAMES = [
+        'Home & Repairs' => 'house',
+        'Cleaning Services' => 'sparkles',
+        'Beauty & Personal Care' => 'scissors',
+        'Fashion & Design' => 'shirt',
+        'Photography & Videography' => 'camera',
+        'Technology & IT' => 'laptop',
+        'Education & Tutoring' => 'graduation-cap',
+        'Catering & Food' => 'chef-hat',
+        'Events & Entertainment' => 'calendar-days',
+        'Transport & Delivery' => 'truck',
+        'Automotive Services' => 'car',
+        'Business & Professional Services' => 'briefcase-business',
+        'Health & Wellness' => 'heart-pulse',
+        'Other' => 'shapes',
     ];
 
-    // this category's icon; a briefcase if it isn't in the list
-    public function icon(): string
+    /**
+     * Return a supported Lucide icon identifier for category views and APIs.
+     *
+     * Unknown or missing identifiers use "shapes", so old category rows and
+     * pending custom submissions always have a safe, consistent fallback.
+     */
+    public function iconIdentifier(): string
     {
-        return self::ICONS[$this->name] ?? 'bi-briefcase';
+        $iconName = $this->icon_name ?: (self::ICON_NAMES[$this->name] ?? 'shapes');
+
+        return in_array($iconName, array_values(self::ICON_NAMES), true)
+            ? $iconName
+            : 'shapes';
     }
 
-    // all the services in this category
+    /**
+     * Only categories explicitly active in both the current and legacy
+     * availability columns can be selected or shown publicly.
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('status', 'active')
+            ->where('is_active', true);
+    }
+
+    /**
+     * A category can remain linked to services even when it is inactive.
+     */
     public function services(): HasMany
     {
-        return $this->hasMany(Service::class); // uses the category_id column in services
+        return $this->hasMany(Service::class);
     }
 }

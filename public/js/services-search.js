@@ -58,7 +58,9 @@
     // makes the chip for the chosen category teal
     function syncChips() {
         chips.forEach(function (chip) {
-            chip.classList.toggle('active', chip.dataset.categoryId === categorySelect.value);
+            const isSelected = chip.dataset.categoryId === categorySelect.value;
+            chip.classList.toggle('active', isSelected);
+            chip.setAttribute('aria-current', isSelected ? 'true' : 'false');
         });
     }
 

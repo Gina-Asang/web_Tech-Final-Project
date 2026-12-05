@@ -234,8 +234,14 @@
                                                services.category_id (the link to the categories table). --}}
                     <div class="mb-3">
                         <label for="category_id" class="form-label">Category</label>
+                        @if ($categories->isEmpty())
+                            <div class="alert alert-warning small" role="status">
+                                No active service categories are available right now. Please contact SkillConnect support before posting a service.
+                            </div>
+                        @endif
                         <select id="category_id" name="category_id"
-                                class="form-select @error('category_id') is-invalid @enderror" required>
+                                class="form-select @error('category_id') is-invalid @enderror" required
+                                @disabled($categories->isEmpty())>
                             {{-- empty first option forces the user to make a real choice; value="" fails "required" --}}
                             <option value="">Choose a category…</option>
 
@@ -253,6 +259,19 @@
                         @error('category_id')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
+
+                        <div id="customCategoryField" class="mt-3 {{ (string) old('category_id') === (string) $otherCategoryId ? '' : 'd-none' }}">
+                            <label for="custom_category_name" class="form-label">Your category</label>
+                            <input type="text" id="custom_category_name" name="custom_category_name"
+                                   class="form-control @error('custom_category_name') is-invalid @enderror"
+                                   value="{{ old('custom_category_name') }}" maxlength="80"
+                                   placeholder="e.g. Pet grooming"
+                                   data-other-category-id="{{ $otherCategoryId }}">
+                            <div class="form-text">New categories are reviewed before they appear publicly.</div>
+                            @error('custom_category_name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
                     </div>
 
                     {{-- ----- DESCRIPTION -----
@@ -366,7 +385,6 @@
 
                     {{-- row + col-md-6 -> the two fields sit side by side on medium+ screens, stacked on phones --}}
                     <div class="row g-3 mb-4">
-
                         {{-- ----- PRICE TYPE -----
                              The options come from ServiceController::PRICE_TYPES, so the values sent
                              (fixed, starting_from, hourly, negotiable) are exactly what the migration expects
@@ -427,21 +445,8 @@
                             @enderror
                         </div>
 
-                        {{-- ----- AVAILABILITY (optional) -----
-                             No "required" here - the column is nullable and the rule is 'nullable'.
-                             The details page only shows availability if it was filled in. --}}
-                        <div class="col-md-6">
-                            <label for="availability" class="form-label">
-                                Availability <span class="text-muted fw-normal">(optional)</span>
-                            </label>
-                            <input type="text" id="availability" name="availability" maxlength="255"
-                                   class="form-control @error('availability') is-invalid @enderror"
-                                   value="{{ old('availability') }}" placeholder="e.g. Mon–Sat, 8am–6pm">
-                            @error('availability')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
                     </div>
+                    @include('services.partials.availability-fields')
 
                     {{-- ================= SECTION 4: STATUS ================= --}}
                     <h2 class="h5 fw-bold text-navy mb-3">Status</h2>
@@ -481,7 +486,7 @@
                         {{-- Cancel is just a link back (GET), it does not submit anything --}}
                         <a href="{{ route('services.index') }}" class="btn btn-outline-secondary rounded-pill px-4 mt-3">Cancel</a>
                         {{-- type="submit" -> sends the form (POST to action URL above) --}}
-                        <button type="submit" class="btn btn-teal rounded-pill px-4 mt-3">
+                        <button type="submit" class="btn btn-teal rounded-pill px-4 mt-3" @disabled($categories->isEmpty())>
                             <i class="bi bi-check2-circle me-1"></i> Save service
                         </button>
                     </div>
@@ -498,6 +503,21 @@
      @push('scripts') puts it at the bottom of the layout's <body>. --}}
 @push('scripts')
 <script>
+    // Reveal the custom name field only when the active "Other" category is selected.
+    const categorySelect = document.getElementById('category_id');
+    const customCategoryField = document.getElementById('customCategoryField');
+    const customCategoryInput = document.getElementById('custom_category_name');
+
+    function updateCustomCategoryField() {
+        const otherCategoryId = customCategoryInput.dataset.otherCategoryId;
+        const isOtherSelected = otherCategoryId !== '' && categorySelect.value === otherCategoryId;
+        customCategoryField.classList.toggle('d-none', !isOtherSelected);
+        customCategoryInput.required = isOtherSelected;
+    }
+
+    categorySelect.addEventListener('change', updateCustomCategoryField);
+    updateCustomCategoryField();
+
     // find the three elements we need by their id
     const priceType = document.getElementById('price_type'); // the Price type dropdown
     const price     = document.getElementById('price');      // the Price amount box

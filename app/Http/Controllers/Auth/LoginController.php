@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Signs an existing user in and sends them to the dashboard for their role.
+ * Login only succeeds when the password matches and status is active.
+ */
 class LoginController extends Controller
 {
     public function showLoginForm()
@@ -28,11 +32,12 @@ class LoginController extends Controller
             'status' => 'active',
         ])) {
 
-            // Regenerate session for security
+            // A new session id stops a stolen pre-login cookie from staying valid.
             $request->session()->regenerate();
 
-            // Redirect after successful login
-            return redirect()->intended(route('profile.show'))
+            // If they were stopped at a protected page, return there.
+            // Otherwise open the dashboard that matches their account.
+            return redirect()->intended(route($request->user()->homeRouteName()))
                 ->with('success', 'You have logged in successfully!');
         }
 
