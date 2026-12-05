@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'phone' => '0200000000',
+            'account_type' => 'individual',
         ]);
 
         // runs CategorySeeder, which adds all the service categories
