@@ -28,6 +28,7 @@ class Service extends Model // Service is linked to the services table
         'price_type',   // fixed, starting_from, hourly or negotiable
         'price',        // the price
         'location',     // where they work
+        'contact_phone', // optional phone number customers can call
         'availability', // when they work
         'status',       // draft, active or paused
     ];

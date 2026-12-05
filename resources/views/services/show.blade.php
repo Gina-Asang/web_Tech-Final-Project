@@ -441,6 +441,15 @@
                                     <i class="bi bi-box-arrow-in-right me-1"></i> Sign in to request
                                 </a>
                             @endauth
+                            {{-- Call button: only when the provider filled in a phone number.
+                                 preg_replace keeps just digits and + so the tel: link works even if the number has spaces or dashes.
+                                 btn-lg + d-grid makes it a full-width, easy-to-tap button on phones. --}}
+                            @if (filled($service->contact_phone))
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $service->contact_phone) }}" class="btn btn-outline-teal btn-lg">
+                                    <i class="bi bi-telephone-fill me-1"></i> Call
+                                    <span class="d-block small fw-normal">{{ $service->contact_phone }}</span>
+                                </a>
+                            @endif
                             <button type="button" class="btn btn-outline-teal" disabled>
                                 <i class="bi bi-chat-dots me-1"></i> Messaging coming soon
                             </button>

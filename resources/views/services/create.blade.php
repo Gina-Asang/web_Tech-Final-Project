@@ -445,6 +445,19 @@
                             @enderror
                         </div>
 
+                        {{-- ----- CONTACT PHONE (optional) -----
+                             Saved in services.contact_phone. When filled in, the details page shows a "Call" button. --}}
+                        <div class="col-md-6">
+                            <label for="contact_phone" class="form-label">Contact phone (optional)</label>
+                            <input type="tel" id="contact_phone" name="contact_phone" maxlength="20" inputmode="tel"
+                                   class="form-control @error('contact_phone') is-invalid @enderror"
+                                   value="{{ old('contact_phone') }}" placeholder="e.g. +233 24 123 4567">
+                            @error('contact_phone')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            <div class="form-text">Customers can call you on this number</div>
+                        </div>
+
                     </div>
                     @include('services.partials.availability-fields')
 

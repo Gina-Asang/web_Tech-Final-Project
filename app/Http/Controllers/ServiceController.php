@@ -989,6 +989,12 @@ class ServiceController extends Controller
             // location: where the provider works. Required text, max 255 (string column).
             'location' => ['required', 'string', 'max:255'],
 
+            // contact_phone: optional number customers can call.
+            //   nullable        -> may be left empty (empty text is stored as NULL)
+            //   max:20          -> the column is varchar(20)
+            //   regex           -> only digits, spaces, + and - are allowed (no letters or other symbols)
+            'contact_phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 +\-]+$/'],
+
             // Availability is stored as compact JSON in the existing varchar(255) column.
             // Validate the structured inputs here so an end time can never precede its start.
             'availability_days' => ['required', 'array', 'min:1'],
@@ -1081,6 +1087,8 @@ class ServiceController extends Controller
             'price.max'               => 'The price is too large.',
             'location.required'       => 'Please enter where you offer this service, e.g. "East Legon, Accra".',
             'location.max'            => 'The location must be 255 characters or fewer.',
+            'contact_phone.max'       => 'The contact phone must be 20 characters or fewer.',
+            'contact_phone.regex'     => 'The contact phone can only contain digits, spaces, + and -.',
             'availability_days.required' => 'Choose at least one day that you are available.',
             'availability_days.array' => 'Choose your available days using the weekday options.',
             'availability_days.min' => 'Choose at least one day that you are available.',
